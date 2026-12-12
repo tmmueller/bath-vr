@@ -73,6 +73,7 @@ new GLTFLoader().load(MODEL, (g) => {
   const mid = new THREE.Vector3(354 * IN, 0, -156 * IN);
   const mirrors = [];
   g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
+  if (params.get("mirrors") === "0") mirrors.length = 0;   // ?mirrors=0: plain mirrors, for comparing speed
   for (const o of mirrors) {
     const bb = new THREE.Box3().setFromObject(o), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const thinX = size.x < size.z;
