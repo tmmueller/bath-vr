@@ -73,7 +73,12 @@ new GLTFLoader().load(MODEL, (g) => {
   const mid = new THREE.Vector3(354 * IN, 0, -156 * IN);
   const mirrors = [];
   g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
-  if (params.get("mirrors") === "0") mirrors.length = 0;   // ?mirrors=0: plain mirrors, for comparing speed
+  // live reflections made the whole Quest 2 stutter (Tom, 12-12), so by default a mirror is plain
+  // silver; ?mirrors=1 turns the live ones on (fine on a desktop)
+  if (params.get("mirrors") !== "1") {
+    for (const o of mirrors) o.material = new THREE.MeshBasicMaterial({ color: 0xb4b9be, toneMapped: false });
+    mirrors.length = 0;
+  }
   for (const o of mirrors) {
     const bb = new THREE.Box3().setFromObject(o), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const thinX = size.x < size.z;
