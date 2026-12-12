@@ -130,9 +130,10 @@ new GLTFLoader().load(MODEL, (g) => {
     }
   }
   // start where ?at=x,y (plan inches) says, facing ?face= degrees on the plan (0 = up the sheet,
-  // 90 = right, 180 = down, toward the windows); by default inside the entry door, facing the window
-  const at = (params.get("at") || "360,190").split(",").map(Number);
-  const face = Number(params.get("face") || 180);
+  // 90 = right, 180 = down, toward the windows); by default in the alcove, facing into the bath
+  // (Tom, 12-12)
+  const at = (params.get("at") || "258,161").split(",").map(Number);
+  const face = Number(params.get("face") || 90);
   rig.position.set(at[0] * IN, 0, -at[1] * IN);       // Blender (x, y, z) is glTF (x, z, -y)
   yaw = -face * Math.PI / 180;
   pitch = Number(params.get("pitch") || 0) * Math.PI / 180;     // ?pitch= degrees, up is positive
