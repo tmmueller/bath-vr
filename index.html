@@ -11,6 +11,9 @@
 <style>
   html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 14px sans-serif; }
   #info { position: absolute; top: 8px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  #tints { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #tints button { font: 14px sans-serif; padding: 8px 12px; color: #eee; background: rgba(0,0,0,.6);
+                  border: 1px solid #888; border-radius: 6px; cursor: pointer; text-align: left; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
@@ -19,6 +22,7 @@
 </head>
 <body>
 <div id="info">Loading the model...</div>
+<div id="tints"></div>
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -140,9 +144,82 @@ new GLTFLoader().load(MODEL, (g) => {
   if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
   aim();
   document.getElementById("info").textContent =
-    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door. " +
-    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR.";
+    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door; the buttons at the right change colors. " +
+    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR; X changes the tile, Y the tub, the left grip the walls.";
+  setupTints(g.scene);
 }, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
+
+// colors (Tom, 12-12): the tile, the tub and the walls each cycle through colors. The bake saved an
+// image of each surface in every color (tints/, listed in tints/tints.json), lit by a room baked
+// with those surfaces gray, so a color never tints its neighbors; a switch swaps the image
+const tints = {};                          // group -> {meshes, options, i, cache}
+const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls" };
+const texLoader = new THREE.TextureLoader();
+async function setupTints(root) {
+  const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
+  let man;
+  try { man = await (await fetch(base + "tints/tints.json")).json(); } catch (e) { return; }   // older models have none
+  const box = document.getElementById("tints");
+  for (const [g, t] of Object.entries(man)) {
+    const meshes = [];
+    root.traverse((o) => { if (o.isMesh && (o.name === t.mesh.replace(/ /g, "_") || (o.parent && o.parent.name === t.mesh.replace(/ /g, "_")))) meshes.push(o); });
+    if (!meshes.length) continue;
+    const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
+    const btn = document.createElement("button");
+    tints[g] = { meshes, options: t.options, i, cache: {}, btn, base };
+    btn.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
+    btn.onclick = () => cycleTint(g);
+    box.appendChild(btn);
+    labelTint(g);
+  }
+}
+function labelTint(g) {
+  const t = tints[g];
+  t.btn.textContent = NAMES[g] + ": " + t.options[t.i].label + "  (" + (t.i + 1) + "/" + t.options.length + ")";
+}
+function cycleTint(g) {
+  const t = tints[g];
+  if (!t) return;
+  t.i = (t.i + 1) % t.options.length;
+  labelTint(g);
+  const opt = t.options[t.i], want = t.i;
+  showToast(NAMES[g] + ": " + opt.label);
+  const apply = (tex) => {
+    if (t.i !== want) return;                                 // clicked on past it meanwhile
+    for (const m of t.meshes) { m.material.map = tex; m.material.needsUpdate = true; }
+  };
+  if (t.cache[opt.file]) return apply(t.cache[opt.file]);
+  texLoader.load(t.base + "tints/" + opt.file, (tex) => {
+    tex.flipY = false;                                        // as glTF's own textures
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.cache[opt.file] = tex;
+    apply(tex);
+  });
+}
+// the name of the new color, shown for a moment in front of you (in VR there's no page to read)
+const toastCanvas = document.createElement("canvas");
+toastCanvas.width = 512; toastCanvas.height = 96;
+const toastTex = new THREE.CanvasTexture(toastCanvas);
+toastTex.colorSpace = THREE.SRGBColorSpace;
+const toast = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.075),
+  new THREE.MeshBasicMaterial({ map: toastTex, transparent: true, depthTest: false, toneMapped: false }));
+toast.position.set(0, -0.12, -0.6);
+toast.renderOrder = 1000;
+toast.raycast = () => {};
+toast.visible = false;
+camera.add(toast);
+let toastLeft = 0;
+function showToast(text) {
+  const c = toastCanvas.getContext("2d");
+  c.clearRect(0, 0, 512, 96);
+  c.fillStyle = "rgba(0,0,0,0.65)"; c.fillRect(0, 0, 512, 96);
+  c.fillStyle = "#fff"; c.font = "40px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(text, 256, 48);
+  toastTex.needsUpdate = true;
+  toast.visible = true; toastLeft = 2.0;
+}
+window.cycleTint = cycleTint;   // for checking
 
 // desktop: drag to look, WASD to walk
 let drag = null;
@@ -221,6 +298,7 @@ function headOk() {
 
 // turn the rig about where the head is, so you turn in place
 let snapHeld = false, aHeld = false, bHeld = 0;
+const leftHeld = {};
 function snapTurn(angle) {
   const p = new THREE.Vector3();
   camera.getWorldPosition(p);
@@ -245,7 +323,15 @@ renderer.setAnimationLoop(() => {
   if (session) for (const src of session.inputSources) {
     const gp = src.gamepad;
     if (!gp || gp.axes.length < 4) continue;
-    if (src.handedness === "left") { mx += gp.axes[2]; mz += gp.axes[3]; }
+    if (src.handedness === "left") {
+      mx += gp.axes[2]; mz += gp.axes[3];
+      // X the tile, Y the tub, the grip the walls
+      for (const [bi, g] of [[4, "tile"], [5, "tub"], [1, "walls"]]) {
+        const p = gp.buttons[bi] && gp.buttons[bi].pressed;
+        if (p && !leftHeld[bi]) cycleTint(g);
+        leftHeld[bi] = p;
+      }
+    }
     if (src.handedness === "right") {
       const tx = gp.axes[2];
       if (Math.abs(tx) > 0.7 && !snapHeld) { snapTurn(tx > 0 ? -Math.PI / 6 : Math.PI / 6); snapHeld = true; }
@@ -285,6 +371,7 @@ renderer.setAnimationLoop(() => {
     const target = ok ? 0 : 1;
     shade.material.opacity += (target - shade.material.opacity) * Math.min(1, dt * 8);
   }
+  if (toast.visible && (toastLeft -= dt) <= 0) toast.visible = false;
   renderer.render(scene, camera);
 });
 addEventListener("resize", () => {

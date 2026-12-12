@@ -1,0 +1,245 @@
+{
+ "tile": {
+  "mesh": "tint tile",
+  "options": [
+   {
+    "key": "king-tide-gloss",
+    "label": "King Tide Gloss",
+    "file": "tile-king-tide-gloss.jpg"
+   },
+   {
+    "key": "king-tide-matte",
+    "label": "King Tide Matte",
+    "file": "tile-king-tide-matte.jpg"
+   },
+   {
+    "key": "caspian-sea-gloss",
+    "label": "Caspian Sea Gloss",
+    "file": "tile-caspian-sea-gloss.jpg"
+   },
+   {
+    "key": "caspian-sea-matte",
+    "label": "Caspian Sea Matte",
+    "file": "tile-caspian-sea-matte.jpg"
+   },
+   {
+    "key": "alberta-blue-gloss",
+    "label": "Alberta Blue Gloss",
+    "file": "tile-alberta-blue-gloss.jpg"
+   },
+   {
+    "key": "alberta-blue-matte",
+    "label": "Alberta Blue Matte",
+    "file": "tile-alberta-blue-matte.jpg"
+   },
+   {
+    "key": "hood-river-gloss",
+    "label": "Hood River Gloss",
+    "file": "tile-hood-river-gloss.jpg"
+   },
+   {
+    "key": "hood-river-matte",
+    "label": "Hood River Matte",
+    "file": "tile-hood-river-matte.jpg"
+   },
+   {
+    "key": "carmine-gloss",
+    "label": "Carmine Gloss",
+    "file": "tile-carmine-gloss.jpg"
+   },
+   {
+    "key": "carmine-matte",
+    "label": "Carmine Matte",
+    "file": "tile-carmine-matte.jpg"
+   },
+   {
+    "key": "red-iron-gloss",
+    "label": "Red Iron Gloss",
+    "file": "tile-red-iron-gloss.jpg"
+   },
+   {
+    "key": "red-iron-matte",
+    "label": "Red Iron Matte",
+    "file": "tile-red-iron-matte.jpg"
+   }
+  ],
+  "current": "king-tide-gloss"
+ },
+ "tub": {
+  "mesh": "tint tub",
+  "options": [
+   {
+    "key": "rookwood-red",
+    "label": "Rookwood Red",
+    "file": "tub-rookwood-red.jpg"
+   },
+   {
+    "key": "black-red",
+    "label": "Black Red",
+    "file": "tub-black-red.jpg"
+   },
+   {
+    "key": "navy",
+    "label": "Navy",
+    "file": "tub-navy.jpg"
+   },
+   {
+    "key": "burgundy",
+    "label": "Burgundy",
+    "file": "tub-burgundy.jpg"
+   },
+   {
+    "key": "slate",
+    "label": "Slate",
+    "file": "tub-slate.jpg"
+   },
+   {
+    "key": "pewter-green",
+    "label": "Pewter Green",
+    "file": "tub-pewter-green.jpg"
+   },
+   {
+    "key": "edgecomb-gray",
+    "label": "Edgecomb Gray",
+    "file": "tub-edgecomb-gray.jpg"
+   },
+   {
+    "key": "hale-navy",
+    "label": "Hale Navy",
+    "file": "tub-hale-navy.jpg"
+   },
+   {
+    "key": "tile-king-tide-gloss",
+    "label": "King Tide Gloss (as the tile)",
+    "file": "tub-tile-king-tide-gloss.jpg"
+   },
+   {
+    "key": "tile-king-tide-matte",
+    "label": "King Tide Matte (as the tile)",
+    "file": "tub-tile-king-tide-matte.jpg"
+   },
+   {
+    "key": "tile-caspian-sea-gloss",
+    "label": "Caspian Sea Gloss (as the tile)",
+    "file": "tub-tile-caspian-sea-gloss.jpg"
+   },
+   {
+    "key": "tile-caspian-sea-matte",
+    "label": "Caspian Sea Matte (as the tile)",
+    "file": "tub-tile-caspian-sea-matte.jpg"
+   },
+   {
+    "key": "tile-alberta-blue-gloss",
+    "label": "Alberta Blue Gloss (as the tile)",
+    "file": "tub-tile-alberta-blue-gloss.jpg"
+   },
+   {
+    "key": "tile-alberta-blue-matte",
+    "label": "Alberta Blue Matte (as the tile)",
+    "file": "tub-tile-alberta-blue-matte.jpg"
+   },
+   {
+    "key": "tile-hood-river-gloss",
+    "label": "Hood River Gloss (as the tile)",
+    "file": "tub-tile-hood-river-gloss.jpg"
+   },
+   {
+    "key": "tile-hood-river-matte",
+    "label": "Hood River Matte (as the tile)",
+    "file": "tub-tile-hood-river-matte.jpg"
+   },
+   {
+    "key": "tile-carmine-gloss",
+    "label": "Carmine Gloss (as the tile)",
+    "file": "tub-tile-carmine-gloss.jpg"
+   },
+   {
+    "key": "tile-carmine-matte",
+    "label": "Carmine Matte (as the tile)",
+    "file": "tub-tile-carmine-matte.jpg"
+   },
+   {
+    "key": "tile-red-iron-gloss",
+    "label": "Red Iron Gloss (as the tile)",
+    "file": "tub-tile-red-iron-gloss.jpg"
+   },
+   {
+    "key": "tile-red-iron-matte",
+    "label": "Red Iron Matte (as the tile)",
+    "file": "tub-tile-red-iron-matte.jpg"
+   }
+  ],
+  "current": "rookwood-red"
+ },
+ "walls": {
+  "mesh": "tint walls",
+  "options": [
+   {
+    "key": "hale-navy",
+    "label": "Hale Navy",
+    "file": "walls-hale-navy.jpg"
+   },
+   {
+    "key": "gray-blue",
+    "label": "Gray Blue",
+    "file": "walls-gray-blue.jpg"
+   },
+   {
+    "key": "deep-green",
+    "label": "Deep Green",
+    "file": "walls-deep-green.jpg"
+   },
+   {
+    "key": "white",
+    "label": "White",
+    "file": "walls-white.jpg"
+   },
+   {
+    "key": "sage",
+    "label": "Sage",
+    "file": "walls-sage.jpg"
+   },
+   {
+    "key": "cream",
+    "label": "Cream",
+    "file": "walls-cream.jpg"
+   },
+   {
+    "key": "dusty-blue",
+    "label": "Dusty Blue",
+    "file": "walls-dusty-blue.jpg"
+   },
+   {
+    "key": "greige",
+    "label": "Greige",
+    "file": "walls-greige.jpg"
+   },
+   {
+    "key": "gray-blue-deep",
+    "label": "Gray Blue Deep",
+    "file": "walls-gray-blue-deep.jpg"
+   },
+   {
+    "key": "deep-green-deep",
+    "label": "Deep Green Deep",
+    "file": "walls-deep-green-deep.jpg"
+   },
+   {
+    "key": "edgecomb-gray",
+    "label": "Edgecomb Gray",
+    "file": "walls-edgecomb-gray.jpg"
+   },
+   {
+    "key": "lenox-tan",
+    "label": "Lenox Tan",
+    "file": "walls-lenox-tan.jpg"
+   },
+   {
+    "key": "pewter-green",
+    "label": "Pewter Green",
+    "file": "walls-pewter-green.jpg"
+   }
+  ],
+  "current": "hale-navy"
+ }
+}
