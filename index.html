@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Primary bath (VR)</title>
+<!-- Tom, 2026-12-11: view the primary bath's GLB on a desktop (drag to look, WASD to walk) or,
+     served over HTTPS, in the Quest 2's browser (Enter VR). Model: primary-bath.glb beside this
+     page, exported by scripts/render/primary_bath.py --export-glb. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 14px sans-serif; }
+  #info { position: absolute; top: 8px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="info">Loading the model...</div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRButton } from "three/addons/webxr/VRButton.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
+
+const params = new URLSearchParams(location.search);
+const MODEL = params.get("model") || "primary-bath.glb";
+const IN = 0.0254;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;          // Blender renders use AgX
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+// no baked lighting yet: soft light from all sides plus one from the ceiling
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.6));
+const sun = new THREE.DirectionalLight(0xfff2e0, 1.2);
+sun.position.set(2, 6, 1);
+scene.add(sun);
+
+// the camera rides on a rig, so walking moves the rig and the headset keeps its own height
+const rig = new THREE.Group();
+scene.add(rig);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.02, 100);
+rig.add(camera);
+camera.position.set(0, 64 * IN, 0);   // eye height on the desktop; the headset sets its own
+
+let yaw = 0, pitch = 0;
+function aim() { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
+
+new GLTFLoader().load(MODEL, (g) => {
+  // a baked surface already holds its light, saved through Blender's own AgX view as the stills
+  // are (primary_bath.py --bake): show it as is, unlit and not tone mapped again
+  g.scene.traverse((o) => {
+    if (o.isMesh && o.material && o.material.name.startsWith("baked")) {
+      o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false });
+      if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }
+  });
+  scene.add(g.scene);
+  // mirrors reflect, live, in silver (Tom, 12-12). The bake leaves each mirror its own part; here it
+  // becomes a flat mirror on the face toward the middle of the bath. Older models (mirrors baked
+  // white into the atlas) have none, and nothing changes.
+  g.scene.updateMatrixWorld(true);
+  const mid = new THREE.Vector3(354 * IN, 0, -156 * IN);
+  const mirrors = [];
+  g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
+  for (const o of mirrors) {
+    const bb = new THREE.Box3().setFromObject(o), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const thinX = size.x < size.z;
+    const w = thinX ? size.z : size.x, h = size.y;
+    const ppm = 900;                                    // reflection texels per meter
+    const m = new Reflector(new THREE.PlaneGeometry(w, h), {
+      textureWidth: Math.min(2048, Math.round(w * ppm)), textureHeight: Math.min(2048, Math.round(h * ppm)),
+      color: 0xb8bcc0, clipBias: 0.003 });                // a slightly cool silver, a touch darker than white
+    if (thinX) {
+      const s = Math.sign(mid.x - c.x) || 1;
+      m.rotation.y = s * Math.PI / 2;
+      m.position.set(c.x + s * (size.x / 2 + 0.001), c.y, c.z);
+    } else {
+      const s = Math.sign(mid.z - c.z) || 1;
+      m.rotation.y = s > 0 ? 0 : Math.PI;
+      m.position.set(c.x, c.y, c.z + s * (size.z / 2 + 0.001));
+    }
+    o.visible = false;
+    scene.add(m);
+  }
+  // the shower door (and its pull, when the model has it as its own part) swing together on a
+  // pivot at the door's hinge edge, its high-x end (Tom, 12-12)
+  g.scene.updateMatrixWorld(true);
+  const sd = g.scene.getObjectByName("shower_door");   // three.js turns spaces into underscores
+  if (sd) {
+    const bb = new THREE.Box3().setFromObject(sd);
+    doorPivot = new THREE.Group();
+    doorPivot.position.set(bb.max.x, 0, (bb.min.z + bb.max.z) / 2);
+    scene.add(doorPivot);
+    doorPivot.updateMatrixWorld(true);
+    doorPivot.attach(sd);
+    const pull = g.scene.getObjectByName("door_pull");
+    if (pull) {
+      pull.material = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0 });
+      doorPivot.attach(pull);
+    }
+  }
+  // start where ?at=x,y (plan inches) says, facing ?face= degrees on the plan (0 = up the sheet,
+  // 90 = right, 180 = down, toward the windows); by default inside the entry door, facing the window
+  const at = (params.get("at") || "360,190").split(",").map(Number);
+  const face = Number(params.get("face") || 180);
+  rig.position.set(at[0] * IN, 0, -at[1] * IN);       // Blender (x, y, z) is glTF (x, z, -y)
+  yaw = -face * Math.PI / 180;
+  pitch = Number(params.get("pitch") || 0) * Math.PI / 180;     // ?pitch= degrees, up is positive
+  if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
+  aim();
+  document.getElementById("info").textContent =
+    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn); O opens the shower door. " +
+    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR.";
+}, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
+
+// desktop: drag to look, WASD to walk
+let drag = null;
+addEventListener("pointerdown", (e) => drag = [e.clientX, e.clientY]);
+addEventListener("pointerup", () => drag = null);
+addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  yaw += (e.clientX - drag[0]) * 0.004; pitch += (e.clientY - drag[1]) * 0.004;   // drag the scene, as in Street View
+  pitch = Math.max(-1.4, Math.min(1.4, pitch)); drag = [e.clientX, e.clientY]; aim();
+});
+let doorPivot = null, doorOpen = false;
+window.viewerState = () => ({ doorOpen, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
+const keys = new Set();
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "o" && !e.repeat) doorOpen = !doorOpen;
+  if (k.startsWith("arrow")) e.preventDefault();
+  keys.add(k);
+});
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+// the mouse wheel: forward and back, about 4" a notch (Tom, 12-12)
+let glide = 0;
+addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const notch = e.deltaMode === 1 ? e.deltaY / 3 : e.deltaY / 100;   // lines or pixels
+  glide = Math.max(-1, Math.min(1, glide - notch * 0.1));
+}, { passive: false });
+
+// is a step clear? rays from where you stand, at knee and chest height, out to the step plus 10"
+const ray = new THREE.Raycaster(), eye = new THREE.Vector3();
+function clear(s) {
+  const len = s.length(), dir = s.clone().normalize();
+  camera.getWorldPosition(eye);   // the user camera: three keeps it on the headset, inside the rig
+  for (const h of [0.45, 1.0]) {
+    ray.set(new THREE.Vector3(eye.x, rig.position.y + h, eye.z), dir);
+    ray.far = len + 0.25;
+    if (ray.intersectObjects(scene.children, true).length) return false;
+  }
+  // and there must be floor under the step: past the open doors there's nothing (Tom, 12-12: on the
+  // Quest the stick took him out of the room)
+  return onFloor(eye.x + dir.x * (len + 0.15), eye.z + dir.z * (len + 0.15));
+}
+const down = new THREE.Vector3(0, -1, 0);
+// something under you: the floor, the tub, a counter. Past the open doors there is nothing
+function onFloor(x, z) {
+  ray.set(new THREE.Vector3(x, rig.position.y + 2.0, z), down);
+  ray.far = 2.1;
+  return ray.intersectObjects(scene.children, true).length > 0;
+}
+
+// walking for real in the headset can't be stopped, so if your head goes through a wall or off the
+// model, the view goes black until you step back (Tom, 12-12)
+const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8),
+  new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, depthTest: false, transparent: true, opacity: 0 }));
+shade.renderOrder = 999;
+shade.raycast = () => {};                  // the rays above must never hit it
+camera.add(shade);
+const head = new THREE.Vector3(), good = new THREE.Vector3();
+let hasGood = false;
+function headOk() {
+  camera.getWorldPosition(head);
+  if (!onFloor(head.x, head.z)) return false;
+  // a wall between the last place the head was fine and where it is now
+  if (hasGood) {
+    const d = head.clone().sub(good), len = d.length();
+    if (len > 1e-4) {
+      ray.set(good, d.normalize()); ray.far = len + 0.1;
+      if (ray.intersectObjects(scene.children, true).length) return false;
+    }
+  }
+  return true;
+}
+
+// turn the rig about where the head is, so you turn in place
+let snapHeld = false, aHeld = false, bHeld = 0;
+function snapTurn(angle) {
+  const p = new THREE.Vector3();
+  camera.getWorldPosition(p);
+  rig.position.sub(p).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).add(p);
+  rig.rotation.y += angle;
+}
+
+const clock = new THREE.Clock();
+const fwd = new THREE.Vector3(), side = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1), speed = 1.0;   // meters a second
+  let mx = 0, mz = 0;
+  if (keys.has("w") || keys.has("arrowup")) mz -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) mz += 1;
+  if (keys.has("a")) mx -= 1; if (keys.has("d")) mx += 1;
+  // left and right arrows turn, about 90 degrees a second
+  const turnKeys = (keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0);
+  if (turnKeys) { yaw += turnKeys * 1.6 * dt; aim(); }
+  // headset: the left thumbstick walks toward where you look; the right one turns 30 degrees a
+  // flick (smooth turning makes people queasy); A swings the shower door
+  const session = renderer.xr.getSession();
+  if (session) for (const src of session.inputSources) {
+    const gp = src.gamepad;
+    if (!gp || gp.axes.length < 4) continue;
+    if (src.handedness === "left") { mx += gp.axes[2]; mz += gp.axes[3]; }
+    if (src.handedness === "right") {
+      const tx = gp.axes[2];
+      if (Math.abs(tx) > 0.7 && !snapHeld) { snapTurn(tx > 0 ? -Math.PI / 6 : Math.PI / 6); snapHeld = true; }
+      if (Math.abs(tx) < 0.3) snapHeld = false;
+      const a = gp.buttons[4] && gp.buttons[4].pressed;
+      if (a && !aHeld) doorOpen = !doorOpen;
+      aHeld = a;
+      // B, held for a second, leaves VR back to the page (Tom, 12-12: how do I exit VR?)
+      const b = gp.buttons[5] && gp.buttons[5].pressed;
+      bHeld = b ? bHeld + dt : 0;
+      if (bHeld > 1.0) { bHeld = 0; session.end(); }
+    }
+  }
+  if (doorPivot) {
+    const want = doorOpen ? Math.PI / 2 : 0;          // swings out into the room
+    doorPivot.rotation.y += (want - doorPivot.rotation.y) * Math.min(1, dt * 4);
+  }
+  // the mouse wheel glides forward and back, eased over a few frames
+  const g = glide * Math.min(1, dt * 10);
+  glide -= g;
+  if (Math.abs(mx) > 0.15 || Math.abs(mz) > 0.15 || Math.abs(g) > 1e-5) {
+    const cam = camera;
+    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    side.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const step = new THREE.Vector3().addScaledVector(fwd, -mz * speed * dt + g).addScaledVector(side, mx * speed * dt);
+    // walls and fixtures stop you: try the step, then each of its parts, so you slide along a wall
+    // (only stick, key and wheel moves; walking for real in the headset isn't stopped)
+    let moved = false;
+    for (const s of [step, new THREE.Vector3(step.x, 0, 0), new THREE.Vector3(0, 0, step.z)]) {
+      if (s.lengthSq() > 1e-10 && clear(s)) { rig.position.add(s); moved = true; break; }
+    }
+    if (!moved) glide = 0;                              // a wall ends a glide
+  }
+  if (renderer.xr.isPresenting) {
+    const ok = headOk();
+    if (ok) { good.copy(head); hasGood = true; }
+    const target = ok ? 0 : 1;
+    shade.material.opacity += (target - shade.material.opacity) * Math.min(1, dt * 8);
+  }
+  renderer.render(scene, camera);
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
