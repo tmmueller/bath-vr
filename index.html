@@ -139,7 +139,7 @@ new GLTFLoader().load(MODEL, (g) => {
   if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
   aim();
   document.getElementById("info").textContent =
-    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows, or tilting the wheel, turn); O opens the shower door. " +
+    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door. " +
     "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR.";
 }, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
 
@@ -164,13 +164,13 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 // the mouse wheel: forward and back, about 4" a notch (Tom, 12-12)
-let glide = 0;
+let glide = 0, slide = 0;
 addEventListener("wheel", (e) => {
   e.preventDefault();
   const unit = e.deltaMode === 1 ? 3 : 100;                          // lines or pixels
   glide = Math.max(-1, Math.min(1, glide - (e.deltaY / unit) * 0.1));
-  // tilting the wheel left or right turns, about 5 degrees a click, as the arrow keys do (Tom, 12-12)
-  if (e.deltaX) { yaw -= (e.deltaX / unit) * 0.09; aim(); }
+  // tilting the wheel left or right steps sideways, about 4" a click (Tom, 12-12)
+  slide = Math.max(-1, Math.min(1, slide + (e.deltaX / unit) * 0.1));
 }, { passive: false });
 
 // is a step clear? rays from where you stand, at knee and chest height, out to the step plus 10"
@@ -263,20 +263,20 @@ renderer.setAnimationLoop(() => {
     doorPivot.rotation.y += (want - doorPivot.rotation.y) * Math.min(1, dt * 4);
   }
   // the mouse wheel glides forward and back, eased over a few frames
-  const g = glide * Math.min(1, dt * 10);
-  glide -= g;
-  if (Math.abs(mx) > 0.15 || Math.abs(mz) > 0.15 || Math.abs(g) > 1e-5) {
+  const g = glide * Math.min(1, dt * 10), h = slide * Math.min(1, dt * 10);
+  glide -= g; slide -= h;
+  if (Math.abs(mx) > 0.15 || Math.abs(mz) > 0.15 || Math.abs(g) > 1e-5 || Math.abs(h) > 1e-5) {
     const cam = camera;
     cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
     side.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
-    const step = new THREE.Vector3().addScaledVector(fwd, -mz * speed * dt + g).addScaledVector(side, mx * speed * dt);
+    const step = new THREE.Vector3().addScaledVector(fwd, -mz * speed * dt + g).addScaledVector(side, mx * speed * dt + h);
     // walls and fixtures stop you: try the step, then each of its parts, so you slide along a wall
     // (only stick, key and wheel moves; walking for real in the headset isn't stopped)
     let moved = false;
     for (const s of [step, new THREE.Vector3(step.x, 0, 0), new THREE.Vector3(0, 0, step.z)]) {
       if (s.lengthSq() > 1e-10 && clear(s)) { rig.position.add(s); moved = true; break; }
     }
-    if (!moved) glide = 0;                              // a wall ends a glide
+    if (!moved) glide = slide = 0;                      // a wall ends a glide
   }
   if (renderer.xr.isPresenting) {
     const ok = headOk();
