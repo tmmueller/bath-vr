@@ -44,7 +44,7 @@
   <ul>
     <li>Drag to look around.</li>
     <li>W A S D, the arrow keys or the mouse wheel walk. The left and right arrows turn; tilting the wheel steps sideways.</li>
-    <li>On a phone: drag one finger to look; spread two fingers to walk forward, pinch to walk back.</li>
+    <li>On a phone: drag one finger to look. Drag two fingers to walk the way they move (up is forward); spreading them also walks forward, pinching back.</li>
     <li>O opens the shower door.</li>
     <li>The lists at the top right change the tile, tub and wall colors, or pick a whole combination.</li>
   </ul>
@@ -337,13 +337,14 @@ window.cycleTint = cycleTint; window.cycleCombo = cycleCombo;   // for checking
 // screen is small), and two fingers pinch to walk: spread to go forward, pinch to go back
 let drag = null;
 const touches = new Map();
-let pinch = null;
+let pinch = null, mid2 = null;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+const middle = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 addEventListener("pointerdown", (e) => {
   drag = [e.clientX, e.clientY];
   if (e.pointerType === "touch") {
     touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (touches.size === 2) { pinch = spread(); drag = null; }
+    if (touches.size === 2) { pinch = spread(); mid2 = middle(); drag = null; }
   }
 });
 const lift = (e) => {
@@ -357,19 +358,22 @@ addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch" && touches.has(e.pointerId)) {
     touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch !== null && touches.size === 2) {
-      const s = spread();
-      glide = Math.max(-1, Math.min(1, glide + (s - pinch) * 0.006));   // about 4" for 15 px of spread
-      pinch = s;
+      // and two fingers dragged together walk the way they move: up forward, down back, left and
+      // right sideways (Tom, 12-12)
+      const s = spread(), m = middle();
+      glide = Math.max(-1, Math.min(1, glide + (s - pinch) * 0.006 - (m[1] - mid2[1]) * 0.006));   // about 4" for 15 px
+      slide = Math.max(-1, Math.min(1, slide + (m[0] - mid2[0]) * 0.006));
+      pinch = s; mid2 = m;
       return;
     }
   }
   if (!drag) return;
-  const k = e.pointerType === "touch" ? 0.012 : 0.004;
+  const k = e.pointerType === "touch" ? 0.0096 : 0.004;   // a phone: 2.4 times the mouse (Tom, 12-12: 80% of 3x)
   yaw += (e.clientX - drag[0]) * k; pitch += (e.clientY - drag[1]) * k;   // drag the scene, as in Street View
   pitch = Math.max(-1.4, Math.min(1.4, pitch)); drag = [e.clientX, e.clientY]; aim();
 });
 let doorPivot = null, doorOpen = false;
-window.viewerState = () => ({ doorOpen, glide, yaw, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
+window.viewerState = () => ({ doorOpen, glide, slide, yaw, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
 window.viewerScene = scene;   // for checking
 const keys = new Set();
 addEventListener("keydown", (e) => {
