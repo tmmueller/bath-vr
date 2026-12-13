@@ -162,6 +162,76 @@
     "key": "tile-red-iron-matte",
     "label": "Red Iron Matte (as the tile)",
     "file": "tub-tile-red-iron-matte.jpg"
+   },
+   {
+    "key": "naval",
+    "label": "Naval (SW 6244)",
+    "file": "tub-naval.jpg"
+   },
+   {
+    "key": "polo-blue",
+    "label": "Polo Blue (BM 2062-10)",
+    "file": "tub-polo-blue.jpg"
+   },
+   {
+    "key": "newburyport-blue",
+    "label": "Newburyport Blue (BM HC-155)",
+    "file": "tub-newburyport-blue.jpg"
+   },
+   {
+    "key": "van-deusen-blue",
+    "label": "Van Deusen Blue (BM HC-156)",
+    "file": "tub-van-deusen-blue.jpg"
+   },
+   {
+    "key": "stiffkey-blue",
+    "label": "Stiffkey Blue (F&B 281)",
+    "file": "tub-stiffkey-blue.jpg"
+   },
+   {
+    "key": "tricorn-black",
+    "label": "Tricorn Black (SW 6258)",
+    "file": "tub-tricorn-black.jpg"
+   },
+   {
+    "key": "iron-ore",
+    "label": "Iron Ore (SW 7069)",
+    "file": "tub-iron-ore.jpg"
+   },
+   {
+    "key": "peppercorn",
+    "label": "Peppercorn (SW 7674)",
+    "file": "tub-peppercorn.jpg"
+   },
+   {
+    "key": "kendall-charcoal",
+    "label": "Kendall Charcoal (BM HC-166)",
+    "file": "tub-kendall-charcoal.jpg"
+   },
+   {
+    "key": "amherst-gray",
+    "label": "Amherst Gray (BM HC-167)",
+    "file": "tub-amherst-gray.jpg"
+   },
+   {
+    "key": "cityscape",
+    "label": "Cityscape (SW 7067)",
+    "file": "tub-cityscape.jpg"
+   },
+   {
+    "key": "chelsea-gray",
+    "label": "Chelsea Gray (BM HC-168)",
+    "file": "tub-chelsea-gray.jpg"
+   },
+   {
+    "key": "preference-red",
+    "label": "Preference Red (F&B 297)",
+    "file": "tub-preference-red.jpg"
+   },
+   {
+    "key": "caliente",
+    "label": "Caliente (BM AF-290)",
+    "file": "tub-caliente.jpg"
    }
   ],
   "current": "rookwood-red"
@@ -208,8 +278,118 @@
     "key": "lenox-tan",
     "label": "Lenox Tan",
     "file": "walls-lenox-tan.jpg"
+   },
+   {
+    "key": "naval",
+    "label": "Naval (SW 6244)",
+    "file": "walls-naval.jpg"
+   },
+   {
+    "key": "polo-blue",
+    "label": "Polo Blue (BM 2062-10)",
+    "file": "walls-polo-blue.jpg"
+   },
+   {
+    "key": "newburyport-blue",
+    "label": "Newburyport Blue (BM HC-155)",
+    "file": "walls-newburyport-blue.jpg"
+   },
+   {
+    "key": "van-deusen-blue",
+    "label": "Van Deusen Blue (BM HC-156)",
+    "file": "walls-van-deusen-blue.jpg"
+   },
+   {
+    "key": "stiffkey-blue",
+    "label": "Stiffkey Blue (F&B 281)",
+    "file": "walls-stiffkey-blue.jpg"
+   },
+   {
+    "key": "tricorn-black",
+    "label": "Tricorn Black (SW 6258)",
+    "file": "walls-tricorn-black.jpg"
+   },
+   {
+    "key": "iron-ore",
+    "label": "Iron Ore (SW 7069)",
+    "file": "walls-iron-ore.jpg"
+   },
+   {
+    "key": "peppercorn",
+    "label": "Peppercorn (SW 7674)",
+    "file": "walls-peppercorn.jpg"
+   },
+   {
+    "key": "kendall-charcoal",
+    "label": "Kendall Charcoal (BM HC-166)",
+    "file": "walls-kendall-charcoal.jpg"
+   },
+   {
+    "key": "amherst-gray",
+    "label": "Amherst Gray (BM HC-167)",
+    "file": "walls-amherst-gray.jpg"
+   },
+   {
+    "key": "cityscape",
+    "label": "Cityscape (SW 7067)",
+    "file": "walls-cityscape.jpg"
+   },
+   {
+    "key": "chelsea-gray",
+    "label": "Chelsea Gray (BM HC-168)",
+    "file": "walls-chelsea-gray.jpg"
    }
   ],
   "current": "hale-navy"
- }
+ },
+ "combos": [
+  {
+   "label": "Charcoal, King Tide, black tub",
+   "walls": "kendall-charcoal",
+   "tile": "king-tide-matte",
+   "tub": "tricorn-black"
+  },
+  {
+   "label": "Gray, Caspian Sea, charcoal tub",
+   "walls": "chelsea-gray",
+   "tile": "caspian-sea-matte",
+   "tub": "iron-ore"
+  },
+  {
+   "label": "Iron Ore, Alberta Blue, red tub",
+   "walls": "iron-ore",
+   "tile": "alberta-blue-gloss",
+   "tub": "rookwood-red"
+  },
+  {
+   "label": "Gray, King Tide, red tub",
+   "walls": "cityscape",
+   "tile": "king-tide-gloss",
+   "tub": "rookwood-red"
+  },
+  {
+   "label": "Navy all over",
+   "walls": "hale-navy",
+   "tile": "alberta-blue-matte",
+   "tub": "hale-navy"
+  },
+  {
+   "label": "Blue, Hood River, charcoal tub",
+   "walls": "van-deusen-blue",
+   "tile": "hood-river-gloss",
+   "tub": "iron-ore"
+  },
+  {
+   "label": "Gray, Carmine, black tub",
+   "walls": "amherst-gray",
+   "tile": "carmine-matte",
+   "tub": "tricorn-black"
+  },
+  {
+   "label": "The 12-11 leaning (too much, Amanda)",
+   "walls": "hale-navy",
+   "tile": "king-tide-gloss",
+   "tub": "rookwood-red"
+  }
+ ]
 }

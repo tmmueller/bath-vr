@@ -145,7 +145,7 @@ new GLTFLoader().load(MODEL, (g) => {
   aim();
   document.getElementById("info").textContent =
     "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door; the buttons at the right change colors. " +
-    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR; X changes the tile, Y the tub, the left grip the walls.";
+    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR; X changes the tile, Y the tub, the left grip the walls, the left trigger whole combinations.";
   setupTints(g.scene);
 }, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
 
@@ -158,9 +158,10 @@ const texLoader = new THREE.TextureLoader();
 async function setupTints(root) {
   const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
   let man;
-  try { man = await (await fetch(base + "tints/tints.json")).json(); } catch (e) { return; }   // older models have none
+  try { man = await (await fetch(base + "tints/tints.json", { cache: "no-cache" })).json(); } catch (e) { return; }   // older models have none
   const box = document.getElementById("tints");
   for (const [g, t] of Object.entries(man)) {
+    if (g === "combos") continue;
     const meshes = [];
     root.traverse((o) => { if (o.isMesh && (o.name === t.mesh.replace(/ /g, "_") || (o.parent && o.parent.name === t.mesh.replace(/ /g, "_")))) meshes.push(o); });
     if (!meshes.length) continue;
@@ -170,8 +171,31 @@ async function setupTints(root) {
     btn.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
     btn.onclick = () => cycleTint(g);
     box.appendChild(btn);
-    labelTint(g);
+    setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
+  // and one button through whole combinations, tile, tub and walls together (Tom, 12-12)
+  if (man.combos && man.combos.length) {
+    const btn = document.createElement("button");
+    combos = { list: man.combos, i: -1, btn };
+    btn.textContent = "Combination: (none yet)  (0/" + man.combos.length + ")";
+    btn.onpointerdown = (e) => e.stopPropagation();
+    btn.onclick = () => cycleCombo();
+    box.insertBefore(btn, box.firstChild);
+  }
+}
+let combos = null;
+function cycleCombo() {
+  if (!combos) return;
+  combos.i = (combos.i + 1) % combos.list.length;
+  const c = combos.list[combos.i];
+  for (const g of ["tile", "tub", "walls"]) {
+    const t = tints[g];
+    if (!t || !c[g]) continue;
+    const k = t.options.findIndex((o) => o.key === c[g]);
+    if (k >= 0) setTint(g, k);
+  }
+  combos.btn.textContent = "Combination: " + c.label + "  (" + (combos.i + 1) + "/" + combos.list.length + ")";
+  showToast(c.label);
 }
 function labelTint(g) {
   const t = tints[g];
@@ -180,10 +204,14 @@ function labelTint(g) {
 function cycleTint(g) {
   const t = tints[g];
   if (!t) return;
-  t.i = (t.i + 1) % t.options.length;
+  setTint(g, (t.i + 1) % t.options.length);
+  showToast(NAMES[g] + ": " + t.options[t.i].label);
+}
+function setTint(g, i) {
+  const t = tints[g];
+  t.i = i;
   labelTint(g);
   const opt = t.options[t.i], want = t.i;
-  showToast(NAMES[g] + ": " + opt.label);
   const apply = (tex) => {
     if (t.i !== want) return;                                 // clicked on past it meanwhile
     for (const m of t.meshes) { m.material.map = tex; m.material.needsUpdate = true; }
@@ -214,12 +242,14 @@ function showToast(text) {
   const c = toastCanvas.getContext("2d");
   c.clearRect(0, 0, 512, 96);
   c.fillStyle = "rgba(0,0,0,0.65)"; c.fillRect(0, 0, 512, 96);
-  c.fillStyle = "#fff"; c.font = "40px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  let px = 40;                                       // shrink long names to fit
+  do { c.font = px + "px sans-serif"; } while (c.measureText(text).width > 490 && --px > 16);
+  c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle";
   c.fillText(text, 256, 48);
   toastTex.needsUpdate = true;
   toast.visible = true; toastLeft = 2.0;
 }
-window.cycleTint = cycleTint;   // for checking
+window.cycleTint = cycleTint; window.cycleCombo = cycleCombo;   // for checking
 
 // desktop: drag to look, WASD to walk
 let drag = null;
@@ -325,10 +355,10 @@ renderer.setAnimationLoop(() => {
     if (!gp || gp.axes.length < 4) continue;
     if (src.handedness === "left") {
       mx += gp.axes[2]; mz += gp.axes[3];
-      // X the tile, Y the tub, the grip the walls
-      for (const [bi, g] of [[4, "tile"], [5, "tub"], [1, "walls"]]) {
+      // X the tile, Y the tub, the grip the walls, the trigger the combinations
+      for (const [bi, g] of [[4, "tile"], [5, "tub"], [1, "walls"], [0, "combo"]]) {
         const p = gp.buttons[bi] && gp.buttons[bi].pressed;
-        if (p && !leftHeld[bi]) cycleTint(g);
+        if (p && !leftHeld[bi]) g === "combo" ? cycleCombo() : cycleTint(g);
         leftHeld[bi] = p;
       }
     }
