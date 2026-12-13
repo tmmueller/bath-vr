@@ -46,7 +46,7 @@
 <dialog id="help">
   <h3 style="margin-top:0">Getting around</h3>
   <ul>
-    <li>Drag to look around.</li>
+    <li>Drag to look around. Double-click a spot on the floor (double-tap on a phone) to stand there.</li>
     <li>W A S D, the arrow keys or the mouse wheel walk. The left and right arrows turn; tilting the wheel steps sideways.</li>
     <li>On a phone: drag one finger to look. Drag two fingers to walk the way they move (up is forward); spreading them also walks forward, pinching back.</li>
     <li>O opens the shower door.</li>
@@ -54,10 +54,10 @@
   </ul>
   <h3>In VR (Quest)</h3>
   <ul>
-    <li>The left stick walks; the right stick turns.</li>
+    <li>The left stick walks; the right stick turns. Point the right controller at the floor and pull its trigger to stand there.</li>
     <li>A opens the shower door; hold B to leave VR.</li>
     <li>X changes the tile, Y the tub, the left grip the walls, and the left trigger whole combinations.</li>
-    <li>The right trigger goes back to the default colors.</li>
+    <li>The right grip goes back to the default colors.</li>
   </ul>
   <form method="dialog" style="text-align:right"><button>Close</button></form>
 </dialog>
@@ -367,14 +367,30 @@ const touches = new Map();
 let pinch = null, mid2 = null;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 const middle = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+// double-click or double-tap a spot to stand there (Tom, 12-13)
+let tapAt = null, lastTap = null, twoFingers = false;
 addEventListener("pointerdown", (e) => {
   drag = [e.clientX, e.clientY];
+  tapAt = [e.clientX, e.clientY, performance.now()];
+  if (touches.size === 0) twoFingers = false;
   if (e.pointerType === "touch") {
     touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (touches.size === 2) { pinch = spread(); mid2 = middle(); drag = null; }
+    if (touches.size === 2) { pinch = spread(); mid2 = middle(); drag = null; twoFingers = true; }
   }
 });
 const lift = (e) => {
+  if (e.type === "pointerup" && tapAt && !twoFingers && touches.size <= 1) {
+    const now = performance.now();
+    const still = Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) < 10 && now - tapAt[2] < 300;
+    if (still) {
+      if (lastTap && now - lastTap[2] < 400 && Math.hypot(e.clientX - lastTap[0], e.clientY - lastTap[1]) < 30) {
+        lastTap = null;
+        const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(ndc, camera); ray.far = 30;
+        goTo(ray);
+      } else lastTap = [e.clientX, e.clientY, now];
+    } else lastTap = null;
+  }
   touches.delete(e.pointerId);
   if (touches.size < 2) pinch = null;
   drag = touches.size === 1 ? [...touches.values()][0] : null;
@@ -442,6 +458,33 @@ function onFloor(x, z) {
   return ray.intersectObjects(scene.children, true).length > 0;
 }
 
+// stand where a ray meets the floor. A ray that hits a wall or a fixture first puts you on the
+// floor 16" short of it, back toward where you are (Tom, 12-13)
+const upV = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
+function floorTarget(r) {
+  // the shower glass and door don't stop the pointer, so you can pick a spot in the shower
+  const hit = r.intersectObjects(scene.children, true).find((h) =>
+    !(h.object.material && /glass/.test(h.object.material.name)) && !/shower.door|door.pull/.test(h.object.name));
+  if (!hit) return null;
+  if (hit.face) nrm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  const flat = hit.face && nrm.dot(upV) > 0.8 && hit.point.y < rig.position.y + 0.3;
+  const p = hit.point.clone();
+  if (!flat) {
+    const back = r.ray.direction.clone(); back.y = 0;
+    if (back.lengthSq() < 1e-6) return null;
+    p.addScaledVector(back.normalize(), -0.4);
+  }
+  return onFloor(p.x, p.z) ? p : null;
+}
+function goTo(r) {
+  const p = floorTarget(r);
+  if (!p) { showToast("Can't stand there"); return; }
+  camera.getWorldPosition(eye);
+  rig.position.x += p.x - eye.x; rig.position.z += p.z - eye.z;
+  glide = slide = 0; hasGood = false;
+}
+window.goTo = goTo;
+
 // walking for real in the headset can't be stopped, so if your head goes through a wall or off the
 // model, the view goes black until you step back (Tom, 12-12)
 const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8),
@@ -466,7 +509,7 @@ function headOk() {
 }
 
 // turn the rig about where the head is, so you turn in place
-let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false;
+let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false, gripHeld = false;
 const leftHeld = {};
 function snapTurn(angle) {
   const p = new THREE.Vector3();
@@ -477,6 +520,29 @@ function snapTurn(angle) {
 
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), side = new THREE.Vector3();
+// the right controller points: a ring shows where you'd stand, and the trigger takes you there
+const pointers = [0, 1].map((i) => {
+  const c = renderer.xr.getController(i);
+  c.addEventListener("connected", (e) => { c.userData.hand = e.data.handedness; });
+  c.addEventListener("disconnected", () => { c.userData.hand = null; });
+  rig.add(c);
+  return c;
+});
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x33aaff, depthTest: false, transparent: true, opacity: 0.85 }));
+ring.renderOrder = 998; ring.raycast = () => {}; ring.visible = false;
+scene.add(ring);
+const aimRay = new THREE.Raycaster(), rot = new THREE.Matrix4();
+function rightRay() {
+  const c = pointers.find((p) => p.userData.hand === "right");
+  if (!c) return null;
+  c.updateMatrixWorld();
+  rot.identity().extractRotation(c.matrixWorld);
+  aimRay.ray.origin.setFromMatrixPosition(c.matrixWorld);
+  aimRay.ray.direction.set(0, 0, -1).applyMatrix4(rot);
+  aimRay.far = 30;
+  return aimRay;
+}
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), speed = 1.0;   // meters a second
   let mx = 0, mz = 0;
@@ -508,10 +574,14 @@ renderer.setAnimationLoop(() => {
       const a = gp.buttons[4] && gp.buttons[4].pressed;
       if (a && !aHeld) doorOpen = !doorOpen;
       aHeld = a;
-      // the trigger goes back to the default colors (Tom, 12-12)
+      // the trigger takes you to where the controller points (Tom, 12-13); the grip goes back to
+      // the default colors (the trigger did, 12-12)
       const tr = gp.buttons[0] && gp.buttons[0].pressed;
-      if (tr && !trigHeld) resetTints();
+      if (tr && !trigHeld) { const r = rightRay(); if (r) goTo(r); }
       trigHeld = tr;
+      const gr = gp.buttons[1] && gp.buttons[1].pressed;
+      if (gr && !gripHeld) resetTints();
+      gripHeld = gr;
       // B, held for a second, leaves VR back to the page (Tom, 12-12: how do I exit VR?)
       const b = gp.buttons[5] && gp.buttons[5].pressed;
       bHeld = b ? bHeld + dt : 0;
@@ -543,6 +613,11 @@ renderer.setAnimationLoop(() => {
     if (ok) { good.copy(head); hasGood = true; }
     const target = ok ? 0 : 1;
     shade.material.opacity += (target - shade.material.opacity) * Math.min(1, dt * 8);
+  }
+  ring.visible = false;
+  if (renderer.xr.isPresenting) {
+    const r = rightRay(), p = r && floorTarget(r);
+    if (p) { ring.position.set(p.x, p.y + 0.01, p.z); ring.visible = true; }
   }
   if (toast.visible && (toastLeft -= dt) <= 0) toast.visible = false;
   renderer.render(scene, camera);
