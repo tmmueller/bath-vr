@@ -94,11 +94,6 @@
     "file": "tub-slate.jpg"
    },
    {
-    "key": "pewter-green",
-    "label": "Pewter Green",
-    "file": "tub-pewter-green.jpg"
-   },
-   {
     "key": "edgecomb-gray",
     "label": "Edgecomb Gray",
     "file": "tub-edgecomb-gray.jpg"
@@ -185,19 +180,9 @@
     "file": "walls-gray-blue.jpg"
    },
    {
-    "key": "deep-green",
-    "label": "Deep Green",
-    "file": "walls-deep-green.jpg"
-   },
-   {
     "key": "white",
     "label": "White",
     "file": "walls-white.jpg"
-   },
-   {
-    "key": "sage",
-    "label": "Sage",
-    "file": "walls-sage.jpg"
    },
    {
     "key": "cream",
@@ -210,19 +195,9 @@
     "file": "walls-dusty-blue.jpg"
    },
    {
-    "key": "greige",
-    "label": "Greige",
-    "file": "walls-greige.jpg"
-   },
-   {
     "key": "gray-blue-deep",
     "label": "Gray Blue Deep",
     "file": "walls-gray-blue-deep.jpg"
-   },
-   {
-    "key": "deep-green-deep",
-    "label": "Deep Green Deep",
-    "file": "walls-deep-green-deep.jpg"
    },
    {
     "key": "edgecomb-gray",
@@ -233,11 +208,6 @@
     "key": "lenox-tan",
     "label": "Lenox Tan",
     "file": "walls-lenox-tan.jpg"
-   },
-   {
-    "key": "pewter-green",
-    "label": "Pewter Green",
-    "file": "walls-pewter-green.jpg"
    }
   ],
   "current": "hale-navy"
