@@ -12,8 +12,9 @@
   html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 14px sans-serif; }
   #info { position: absolute; top: 8px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
   #tints { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
-  #tints button { font: 14px sans-serif; padding: 8px 12px; color: #eee; background: rgba(0,0,0,.6);
-                  border: 1px solid #888; border-radius: 6px; cursor: pointer; text-align: left; }
+  #tints label { font: 14px sans-serif; color: #eee; background: rgba(0,0,0,.6); padding: 6px 10px;
+                 border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #tints select { font: 14px sans-serif; padding: 4px 6px; border-radius: 4px; max-width: 280px; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
@@ -144,7 +145,7 @@ new GLTFLoader().load(MODEL, (g) => {
   if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
   aim();
   document.getElementById("info").textContent =
-    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door; the buttons at the right change colors. " +
+    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door; the lists at the right change colors. " +
     "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR; X changes the tile, Y the tub, the left grip the walls, the left trigger whole combinations.";
   setupTints(g.scene);
 }, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
@@ -166,45 +167,59 @@ async function setupTints(root) {
     root.traverse((o) => { if (o.isMesh && (o.name === t.mesh.replace(/ /g, "_") || (o.parent && o.parent.name === t.mesh.replace(/ /g, "_")))) meshes.push(o); });
     if (!meshes.length) continue;
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
-    const btn = document.createElement("button");
-    tints[g] = { meshes, options: t.options, i, cache: {}, btn, base };
-    btn.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
-    btn.onclick = () => cycleTint(g);
-    box.appendChild(btn);
+    const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); });
+    tints[g] = { meshes, options: t.options, i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
-  // and one button through whole combinations, tile, tub and walls together (Tom, 12-12)
+  // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
   if (man.combos && man.combos.length) {
-    const btn = document.createElement("button");
-    combos = { list: man.combos, i: -1, btn };
-    btn.textContent = "Combination: (none yet)  (0/" + man.combos.length + ")";
-    btn.onpointerdown = (e) => e.stopPropagation();
-    btn.onclick = () => cycleCombo();
-    box.insertBefore(btn, box.firstChild);
+    const sel = makeSelect(box, "Combination", ["(choose one)"].concat(man.combos.map((c) => c.label)),
+                           (k) => { if (k > 0) pickCombo(k - 1); });
+    box.insertBefore(sel.parentNode, box.firstChild);
+    combos = { list: man.combos, i: -1, sel };
   }
 }
+// on the web page each is a dropdown (Tom, 12-12); on the Quest the controller buttons step through them
+function makeSelect(box, name, labels, onPick) {
+  const wrap = document.createElement("label");
+  wrap.textContent = name + " ";
+  const sel = document.createElement("select");
+  labels.forEach((l, k) => { const o = document.createElement("option"); o.value = k; o.textContent = l; sel.appendChild(o); });
+  sel.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
+  sel.onkeydown = (e) => e.stopPropagation();              // arrow keys choose, not walk
+  sel.onchange = () => { onPick(+sel.value); sel.blur(); };
+  wrap.appendChild(sel);
+  wrap.onpointerdown = (e) => e.stopPropagation();
+  box.appendChild(wrap);
+  return sel;
+}
 let combos = null;
-function cycleCombo() {
-  if (!combos) return;
-  combos.i = (combos.i + 1) % combos.list.length;
-  const c = combos.list[combos.i];
+function clearCombo() {
+  if (combos) { combos.i = -1; combos.sel.value = 0; }
+}
+function pickCombo(i) {
+  combos.i = i;
+  const c = combos.list[i];
   for (const g of ["tile", "tub", "walls"]) {
     const t = tints[g];
     if (!t || !c[g]) continue;
     const k = t.options.findIndex((o) => o.key === c[g]);
     if (k >= 0) setTint(g, k);
   }
-  combos.btn.textContent = "Combination: " + c.label + "  (" + (combos.i + 1) + "/" + combos.list.length + ")";
+  combos.sel.value = i + 1;
   showToast(c.label);
+}
+function cycleCombo() {
+  if (combos) pickCombo((combos.i + 1) % combos.list.length);
 }
 function labelTint(g) {
   const t = tints[g];
-  t.btn.textContent = NAMES[g] + ": " + t.options[t.i].label + "  (" + (t.i + 1) + "/" + t.options.length + ")";
+  t.sel.value = t.i;
 }
 function cycleTint(g) {
   const t = tints[g];
   if (!t) return;
-  setTint(g, (t.i + 1) % t.options.length);
+  setTint(g, (t.i + 1) % t.options.length); clearCombo();
   showToast(NAMES[g] + ": " + t.options[t.i].label);
 }
 function setTint(g, i) {
