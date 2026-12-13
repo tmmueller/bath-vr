@@ -83,12 +83,14 @@
     "file": "tile-thistle-matte.jpg"
    },
    {
-    "key": "white-subway",
-    "label": "White Subway",
-    "file": "tile-white-subway.jpg"
+    "key": "subway-36",
+    "label": "White 3x6 subway, as the walls",
+    "file": null,
+    "show": "alt shower"
    }
   ],
-  "current": "king-tide-gloss"
+  "current": "king-tide-gloss",
+  "alt": "alt shower"
  },
  "tub": {
   "mesh": "tint tub",
@@ -473,7 +475,7 @@
   {
    "label": "White 3x6 subway, Rookwood Red tub, Hale Navy walls (12-11 leaning, white shower)",
    "walls": "hale-navy",
-   "tile": "white-subway",
+   "tile": "subway-36",
    "tub": "rookwood-red"
   },
   {

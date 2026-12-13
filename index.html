@@ -163,12 +163,20 @@ async function setupTints(root) {
   const box = document.getElementById("tints");
   for (const [g, t] of Object.entries(man)) {
     if (g === "combos") continue;
-    const meshes = [];
-    root.traverse((o) => { if (o.isMesh && (o.name === t.mesh.replace(/ /g, "_") || (o.parent && o.parent.name === t.mesh.replace(/ /g, "_")))) meshes.push(o); });
+    const find = (name) => {
+      const n = name.replace(/ /g, "_"), out = [];
+      root.traverse((o) => { if (o.isMesh && (o.name === n || (o.parent && o.parent.name === n))) out.push(o); });
+      return out;
+    };
+    const meshes = find(t.mesh);
     if (!meshes.length) continue;
+    // a tile option that is a whole other shower, not a color (the walls' 3x6 subway, Tom 12-12)
+    const altMeshes = t.alt ? find(t.alt) : [];
+    for (const m of altMeshes) m.visible = false;
+    if (!altMeshes.length) t.options = t.options.filter((o) => !o.show);
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
     const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); });
-    tints[g] = { meshes, options: t.options, i, cache: {}, sel, base };
+    tints[g] = { meshes, altMeshes, options: t.options, i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
   // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
@@ -227,6 +235,9 @@ function setTint(g, i) {
   t.i = i;
   labelTint(g);
   const opt = t.options[t.i], want = t.i;
+  for (const m of t.meshes) m.visible = !opt.show;
+  for (const m of t.altMeshes) m.visible = !!opt.show;
+  if (opt.show) return;
   const apply = (tex) => {
     if (t.i !== want) return;                                 // clicked on past it meanwhile
     for (const m of t.meshes) { m.material.map = tex; m.material.needsUpdate = true; }
