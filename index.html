@@ -132,7 +132,7 @@ const rig = new THREE.Group();
 scene.add(rig);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.02, 100);
 rig.add(camera);
-camera.position.set(0, 64 * IN, 0);   // eye height on the desktop; the headset sets its own
+camera.position.set(0, 62.5 * IN, 0);   // eye height on the desktop: Amanda's (5'7"; Tom, 12-13); the headset sets its own
 
 let yaw = 0, pitch = 0;
 function aim() { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
