@@ -399,85 +399,85 @@
  },
  "combos": [
   {
-   "label": "Charcoal, King Tide, black tub",
+   "label": "King Tide, Tricorn Black tub, Kendall Charcoal walls",
    "walls": "kendall-charcoal",
    "tile": "king-tide-matte",
    "tub": "tricorn-black"
   },
   {
-   "label": "Gray, Caspian Sea, charcoal tub",
+   "label": "Caspian Sea, Iron Ore tub, Chelsea Gray walls",
    "walls": "chelsea-gray",
    "tile": "caspian-sea-matte",
    "tub": "iron-ore"
   },
   {
-   "label": "Iron Ore, Alberta Blue, red tub",
+   "label": "Alberta Blue, Rookwood Red tub, Iron Ore walls",
    "walls": "iron-ore",
    "tile": "alberta-blue-gloss",
    "tub": "rookwood-red"
   },
   {
-   "label": "Gray, King Tide, red tub",
+   "label": "King Tide, Rookwood Red tub, Cityscape walls",
    "walls": "cityscape",
    "tile": "king-tide-gloss",
    "tub": "rookwood-red"
   },
   {
-   "label": "Navy all over",
+   "label": "Alberta Blue, Hale Navy tub, Hale Navy walls",
    "walls": "hale-navy",
    "tile": "alberta-blue-matte",
    "tub": "hale-navy"
   },
   {
-   "label": "Blue, Hood River, charcoal tub",
+   "label": "Hood River, Iron Ore tub, Van Deusen Blue walls",
    "walls": "van-deusen-blue",
    "tile": "hood-river-gloss",
    "tub": "iron-ore"
   },
   {
-   "label": "Gray, Carmine, black tub",
+   "label": "Carmine, Tricorn Black tub, Amherst Gray walls",
    "walls": "amherst-gray",
    "tile": "carmine-matte",
    "tub": "tricorn-black"
   },
   {
-   "label": "Plum tub: Azul, Cityscape",
+   "label": "Azul, Quixotic Plum tub, Cityscape walls",
    "walls": "cityscape",
    "tile": "azul-matte",
    "tub": "quixotic-plum"
   },
   {
-   "label": "Plum tub: Slate Blue, Chelsea Gray",
+   "label": "Slate Blue, Quixotic Plum tub, Chelsea Gray walls",
    "walls": "chelsea-gray",
    "tile": "slate-blue-matte",
    "tub": "quixotic-plum"
   },
   {
-   "label": "Plum tub: Painted Sky, Kendall Charcoal",
+   "label": "Painted Sky, Quixotic Plum tub, Kendall Charcoal walls",
    "walls": "kendall-charcoal",
    "tile": "painted-sky-gloss",
    "tub": "quixotic-plum"
   },
   {
-   "label": "Plum tub: Thistle, Polo Blue",
+   "label": "Thistle, Quixotic Plum tub, Polo Blue walls",
    "walls": "polo-blue",
    "tile": "thistle-matte",
    "tub": "quixotic-plum"
   },
   {
-   "label": "The office's plum, King Tide, charcoal tub",
+   "label": "King Tide, Iron Ore tub, Quixotic Plum walls",
    "walls": "quixotic-plum",
    "tile": "king-tide-matte",
    "tub": "iron-ore"
   },
   {
-   "label": "The 12-11 leaning, the shower in white subway",
+   "label": "White 3x6 subway, Rookwood Red tub, Hale Navy walls (12-11 leaning, white shower)",
    "walls": "hale-navy",
    "tile": "white-subway",
    "tub": "rookwood-red"
   },
   {
-   "label": "The 12-11 leaning (too much, Amanda)",
+   "label": "King Tide, Rookwood Red tub, Hale Navy walls (12-11 leaning; too much, Amanda)",
    "walls": "hale-navy",
    "tile": "king-tide-gloss",
    "tub": "rookwood-red"
