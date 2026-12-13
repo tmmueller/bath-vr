@@ -57,6 +57,7 @@
     <li>The left stick walks; the right stick turns.</li>
     <li>A opens the shower door; hold B to leave VR.</li>
     <li>X changes the tile, Y the tub, the left grip the walls, and the left trigger whole combinations.</li>
+    <li>The right trigger goes back to the default colors.</li>
   </ul>
   <form method="dialog" style="text-align:right"><button>Close</button></form>
 </dialog>
@@ -249,7 +250,7 @@ async function setupTints(root) {
     if (!altMeshes.length) t.options = t.options.filter((o) => !o.show);
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
     const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); });
-    tints[g] = { meshes, altMeshes, options: t.options, i, cache: {}, sel, base };
+    tints[g] = { meshes, altMeshes, options: t.options, i, def: i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
   // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
@@ -293,6 +294,12 @@ function pickCombo(i) {
 function cycleCombo() {
   if (combos) pickCombo((combos.i + 1) % combos.list.length);
 }
+function resetTints() {                  // back to the colors the page opened with
+  for (const g of Object.keys(tints)) setTint(g, tints[g].def);
+  clearCombo();
+  showToast("Default colors");
+}
+window.resetTints = resetTints;   // for checking
 function labelTint(g) {
   const t = tints[g];
   t.sel.value = t.i;
@@ -457,7 +464,7 @@ function headOk() {
 }
 
 // turn the rig about where the head is, so you turn in place
-let snapHeld = false, aHeld = false, bHeld = 0;
+let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false;
 const leftHeld = {};
 function snapTurn(angle) {
   const p = new THREE.Vector3();
@@ -499,6 +506,10 @@ renderer.setAnimationLoop(() => {
       const a = gp.buttons[4] && gp.buttons[4].pressed;
       if (a && !aHeld) doorOpen = !doorOpen;
       aHeld = a;
+      // the trigger goes back to the default colors (Tom, 12-12)
+      const tr = gp.buttons[0] && gp.buttons[0].pressed;
+      if (tr && !trigHeld) resetTints();
+      trigHeld = tr;
       // B, held for a second, leaves VR back to the page (Tom, 12-12: how do I exit VR?)
       const b = gp.buttons[5] && gp.buttons[5].pressed;
       bHeld = b ? bHeld + dt : 0;
