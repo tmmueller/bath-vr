@@ -89,7 +89,7 @@
     "show": "alt shower"
    }
   ],
-  "current": "king-tide-gloss",
+  "current": "subway-36",
   "alt": "alt shower"
  },
  "tub": {
@@ -286,7 +286,7 @@
     "file": "tub-caliente.jpg"
    }
   ],
-  "current": "rookwood-red"
+  "current": "tricorn-black"
  },
  "walls": {
   "mesh": "tint walls",
@@ -397,7 +397,7 @@
     "file": "walls-quixotic-plum.jpg"
    }
   ],
-  "current": "hale-navy"
+  "current": "quixotic-plum"
  },
  "combos": [
   {

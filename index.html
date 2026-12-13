@@ -10,7 +10,19 @@
      page, exported by scripts/render/primary_bath.py --export-glb. -->
 <style>
   html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 14px sans-serif; }
-  #info { position: absolute; top: 8px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  #info { position: absolute; top: 52px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  #info:empty { display: none; }
+  canvas { touch-action: none; }   /* the page doesn't scroll or zoom: fingers look and walk */
+  /* the instructions live behind a ? button (Tom, 12-12), and a button appears when a newer
+     version is published */
+  #top { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; }
+  #top button { font: bold 16px sans-serif; color: #eee; background: rgba(0,0,0,.6); border: 1px solid #888;
+                border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #fresh { display: none; background: #2a6 !important; border-color: #4c8 !important; }
+  #help { max-width: 520px; font: 15px/1.45 sans-serif; border-radius: 8px; border: 0; padding: 18px 22px; }
+  #help::backdrop { background: rgba(0,0,0,.5); }
+  #help ul { padding-left: 20px; }
+  #help button { font: 14px sans-serif; padding: 6px 14px; }
   #tints { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
   #tints label { font: 14px sans-serif; color: #eee; background: rgba(0,0,0,.6); padding: 6px 10px;
                  border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -23,6 +35,27 @@
 </head>
 <body>
 <div id="info">Loading the model...</div>
+<div id="top">
+  <button id="helpBtn" title="How to move around">?</button>
+  <button id="fresh">Refresh for the new version</button>
+</div>
+<dialog id="help">
+  <h3 style="margin-top:0">Getting around</h3>
+  <ul>
+    <li>Drag to look around.</li>
+    <li>W A S D, the arrow keys or the mouse wheel walk. The left and right arrows turn; tilting the wheel steps sideways.</li>
+    <li>On a phone: drag one finger to look; spread two fingers to walk forward, pinch to walk back.</li>
+    <li>O opens the shower door.</li>
+    <li>The lists at the top right change the tile, tub and wall colors, or pick a whole combination.</li>
+  </ul>
+  <h3>In VR (Quest)</h3>
+  <ul>
+    <li>The left stick walks; the right stick turns.</li>
+    <li>A opens the shower door; hold B to leave VR.</li>
+    <li>X changes the tile, Y the tub, the left grip the walls, and the left trigger whole combinations.</li>
+  </ul>
+  <form method="dialog" style="text-align:right"><button>Close</button></form>
+</dialog>
 <div id="tints"></div>
 <script type="module">
 import * as THREE from "three";
@@ -33,6 +66,30 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 const params = new URLSearchParams(location.search);
 const MODEL = params.get("model") || "primary-bath.glb";
 const IN = 0.0254;
+// what's published: version.json beside the page, rewritten at every publish. The model and the
+// color images load with it on the end, so a new version is never served from the cache; and the
+// page checks every minute (and whenever it comes back into view) and offers a refresh (Tom, 12-12)
+const MBASE = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
+async function published() {
+  try { return (await (await fetch(MBASE + "version.json", { cache: "no-store" })).json()).version; }
+  catch (e) { return null; }
+}
+const VER = await published();
+const VQ = VER ? "?v=" + encodeURIComponent(VER) : "";
+const fresh = document.getElementById("fresh");
+async function checkVersion() {
+  const v = await published();
+  if (VER && v && v !== VER) fresh.style.display = "block";
+}
+setInterval(checkVersion, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+fresh.onclick = () => location.reload();
+const help = document.getElementById("help");
+document.getElementById("helpBtn").onclick = () => help.showModal();
+for (const el of [document.getElementById("top"), help]) {
+  el.addEventListener("pointerdown", (e) => e.stopPropagation());   // not the start of a drag
+  el.addEventListener("keydown", (e) => e.stopPropagation());       // keys don't walk
+}
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -61,7 +118,7 @@ camera.position.set(0, 64 * IN, 0);   // eye height on the desktop; the headset 
 let yaw = 0, pitch = 0;
 function aim() { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
 
-new GLTFLoader().load(MODEL, (g) => {
+new GLTFLoader().load(MODEL + VQ, (g) => {
   // a baked surface already holds its light, saved through Blender's own AgX view as the stills
   // are (primary_bath.py --bake): show it as is, unlit and not tone mapped again
   g.scene.traverse((o) => {
@@ -144,9 +201,7 @@ new GLTFLoader().load(MODEL, (g) => {
   pitch = Number(params.get("pitch") || 0) * Math.PI / 180;     // ?pitch= degrees, up is positive
   if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
   aim();
-  document.getElementById("info").textContent =
-    "Drag to look; W A S D, the arrow keys or the mouse wheel walk (left and right arrows turn; tilting the wheel steps sideways); O opens the shower door; the lists at the right change colors. " +
-    "In VR: the left stick walks, the right stick turns, A opens the shower door, hold B to leave VR; X changes the tile, Y the tub, the left grip the walls, the left trigger whole combinations.";
+  document.getElementById("info").textContent = "";
   setupTints(g.scene);
 }, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
 
@@ -243,7 +298,7 @@ function setTint(g, i) {
     for (const m of t.meshes) { m.material.map = tex; m.material.needsUpdate = true; }
   };
   if (t.cache[opt.file]) return apply(t.cache[opt.file]);
-  texLoader.load(t.base + "tints/" + opt.file, (tex) => {
+  texLoader.load(t.base + "tints/" + opt.file + VQ, (tex) => {
     tex.flipY = false;                                        // as glTF's own textures
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -278,16 +333,43 @@ function showToast(text) {
 window.cycleTint = cycleTint; window.cycleCombo = cycleCombo;   // for checking
 
 // desktop: drag to look, WASD to walk
+// on a phone (Tom, 12-12): one finger looks, about three times as fast as the mouse (a phone's
+// screen is small), and two fingers pinch to walk: spread to go forward, pinch to go back
 let drag = null;
-addEventListener("pointerdown", (e) => drag = [e.clientX, e.clientY]);
-addEventListener("pointerup", () => drag = null);
+const touches = new Map();
+let pinch = null;
+const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+addEventListener("pointerdown", (e) => {
+  drag = [e.clientX, e.clientY];
+  if (e.pointerType === "touch") {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2) { pinch = spread(); drag = null; }
+  }
+});
+const lift = (e) => {
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinch = null;
+  drag = touches.size === 1 ? [...touches.values()][0] : null;
+};
+addEventListener("pointerup", lift);
+addEventListener("pointercancel", lift);
 addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch" && touches.has(e.pointerId)) {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch !== null && touches.size === 2) {
+      const s = spread();
+      glide = Math.max(-1, Math.min(1, glide + (s - pinch) * 0.006));   // about 4" for 15 px of spread
+      pinch = s;
+      return;
+    }
+  }
   if (!drag) return;
-  yaw += (e.clientX - drag[0]) * 0.004; pitch += (e.clientY - drag[1]) * 0.004;   // drag the scene, as in Street View
+  const k = e.pointerType === "touch" ? 0.012 : 0.004;
+  yaw += (e.clientX - drag[0]) * k; pitch += (e.clientY - drag[1]) * k;   // drag the scene, as in Street View
   pitch = Math.max(-1.4, Math.min(1.4, pitch)); drag = [e.clientX, e.clientY]; aim();
 });
 let doorPivot = null, doorOpen = false;
-window.viewerState = () => ({ doorOpen, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
+window.viewerState = () => ({ doorOpen, glide, yaw, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
 window.viewerScene = scene;   // for checking
 const keys = new Set();
 addEventListener("keydown", (e) => {
