@@ -209,6 +209,8 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
       pull.material = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0 });
       doorPivot.attach(pull);
     }
+    // and you can walk through it, open or shut (Tom, 12-12)
+    doorPivot.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
   }
   // start where ?at=x,y (plan inches) says, facing ?face= degrees on the plan (0 = up the sheet,
   // 90 = right, 180 = down, toward the windows); by default in the alcove, facing into the bath
