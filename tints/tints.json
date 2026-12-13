@@ -61,6 +61,31 @@
     "key": "red-iron-matte",
     "label": "Red Iron Matte",
     "file": "tile-red-iron-matte.jpg"
+   },
+   {
+    "key": "azul-matte",
+    "label": "Azul Matte",
+    "file": "tile-azul-matte.jpg"
+   },
+   {
+    "key": "slate-blue-matte",
+    "label": "Slate Blue Matte",
+    "file": "tile-slate-blue-matte.jpg"
+   },
+   {
+    "key": "painted-sky-gloss",
+    "label": "Painted Sky Gloss",
+    "file": "tile-painted-sky-gloss.jpg"
+   },
+   {
+    "key": "thistle-matte",
+    "label": "Thistle Matte",
+    "file": "tile-thistle-matte.jpg"
+   },
+   {
+    "key": "white-subway",
+    "label": "White Subway",
+    "file": "tile-white-subway.jpg"
    }
   ],
   "current": "king-tide-gloss"
@@ -164,6 +189,26 @@
     "file": "tub-tile-red-iron-matte.jpg"
    },
    {
+    "key": "tile-azul-matte",
+    "label": "Azul Matte (as the tile)",
+    "file": "tub-tile-azul-matte.jpg"
+   },
+   {
+    "key": "tile-slate-blue-matte",
+    "label": "Slate Blue Matte (as the tile)",
+    "file": "tub-tile-slate-blue-matte.jpg"
+   },
+   {
+    "key": "tile-painted-sky-gloss",
+    "label": "Painted Sky Gloss (as the tile)",
+    "file": "tub-tile-painted-sky-gloss.jpg"
+   },
+   {
+    "key": "tile-thistle-matte",
+    "label": "Thistle Matte (as the tile)",
+    "file": "tub-tile-thistle-matte.jpg"
+   },
+   {
     "key": "naval",
     "label": "Naval (SW 6244)",
     "file": "tub-naval.jpg"
@@ -222,6 +267,11 @@
     "key": "chelsea-gray",
     "label": "Chelsea Gray (BM HC-168)",
     "file": "tub-chelsea-gray.jpg"
+   },
+   {
+    "key": "quixotic-plum",
+    "label": "Quixotic Plum (SW 6265), the office?",
+    "file": "tub-quixotic-plum.jpg"
    },
    {
     "key": "preference-red",
@@ -338,6 +388,11 @@
     "key": "chelsea-gray",
     "label": "Chelsea Gray (BM HC-168)",
     "file": "walls-chelsea-gray.jpg"
+   },
+   {
+    "key": "quixotic-plum",
+    "label": "Quixotic Plum (SW 6265), the office?",
+    "file": "walls-quixotic-plum.jpg"
    }
   ],
   "current": "hale-navy"
@@ -384,6 +439,42 @@
    "walls": "amherst-gray",
    "tile": "carmine-matte",
    "tub": "tricorn-black"
+  },
+  {
+   "label": "Plum tub: Azul, Cityscape",
+   "walls": "cityscape",
+   "tile": "azul-matte",
+   "tub": "quixotic-plum"
+  },
+  {
+   "label": "Plum tub: Slate Blue, Chelsea Gray",
+   "walls": "chelsea-gray",
+   "tile": "slate-blue-matte",
+   "tub": "quixotic-plum"
+  },
+  {
+   "label": "Plum tub: Painted Sky, Kendall Charcoal",
+   "walls": "kendall-charcoal",
+   "tile": "painted-sky-gloss",
+   "tub": "quixotic-plum"
+  },
+  {
+   "label": "Plum tub: Thistle, Polo Blue",
+   "walls": "polo-blue",
+   "tile": "thistle-matte",
+   "tub": "quixotic-plum"
+  },
+  {
+   "label": "The office's plum, King Tide, charcoal tub",
+   "walls": "quixotic-plum",
+   "tile": "king-tide-matte",
+   "tub": "iron-ore"
+  },
+  {
+   "label": "The 12-11 leaning, the shower in white subway",
+   "walls": "hale-navy",
+   "tile": "white-subway",
+   "tub": "rookwood-red"
   },
   {
    "label": "The 12-11 leaning (too much, Amanda)",
