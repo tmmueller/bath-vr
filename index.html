@@ -619,7 +619,7 @@ addEventListener("pointermove", (e) => {
     }
   }
   if (!drag) return;
-  const k = e.pointerType === "touch" ? 0.0096 : 0.004;   // a phone: 2.4 times the mouse (Tom, 12-12: 80% of 3x)
+  const k = e.pointerType === "touch" ? 0.00672 : 0.004;  // a phone: 1.68 times the mouse (Tom, 12-13: 30% slower than 12-12's 2.4x)
   yaw += (e.clientX - drag[0]) * k; pitch += (e.clientY - drag[1]) * k;   // drag the scene, as in Street View
   pitch = Math.max(-1.4, Math.min(1.4, pitch)); drag = [e.clientX, e.clientY]; aim();
 });

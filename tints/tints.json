@@ -329,7 +329,7 @@
     "hex": "#8b2829"
    }
   ],
-  "current": "rookwood-red"
+  "current": "tricorn-black"
  },
  "walls": {
   "mesh": "tint walls",
@@ -461,7 +461,7 @@
     "hex": "#4a4653"
    }
   ],
-  "current": "hale-navy"
+  "current": "quixotic-plum"
  },
  "plates": {
   "mesh": "tint plates",
