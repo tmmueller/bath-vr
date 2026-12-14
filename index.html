@@ -146,7 +146,7 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
     } else if (o.isMesh && o.material && o.material.name.startsWith("frosted")) {
       // frosted window glass: a plain bright pane, not three.js's blurred see-through glass, which
       // smeared a halo around the tub filler in front of it (Tom, 12-14)
-      o.material = new THREE.MeshBasicMaterial({ color: 0xf4f4f2, toneMapped: false });
+      o.material = new THREE.MeshBasicMaterial({ color: 0xc4c5c1, toneMapped: false });   // dimmer (Tom: too bright)
     }
   });
   scene.add(g.scene);
