@@ -143,6 +143,10 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
     if (o.isMesh && o.material && o.material.name.startsWith("baked")) {
       o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false });
       if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    } else if (o.isMesh && o.material && o.material.name.startsWith("frosted")) {
+      // frosted window glass: a plain bright pane, not three.js's blurred see-through glass, which
+      // smeared a halo around the tub filler in front of it (Tom, 12-14)
+      o.material = new THREE.MeshBasicMaterial({ color: 0xf4f4f2, toneMapped: false });
     }
   });
   scene.add(g.scene);
