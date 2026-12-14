@@ -235,6 +235,7 @@ async function setupTints(root) {
   const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
   let man;
   try { man = await (await fetch(base + "tints/tints.json", { cache: "no-cache" })).json(); } catch (e) { return; }   // older models have none
+  if (man.combos) man.combos = man.combos.filter((c) => !Object.entries(GONE).some(([g, ks]) => ks.includes(c[g])));
   const box = document.getElementById("tints");
   for (const [g, t] of Object.entries(man)) {
     if (g === "combos") continue;
@@ -250,9 +251,18 @@ async function setupTints(root) {
     for (const m of altMeshes) m.visible = false;
     if (!altMeshes.length) t.options = t.options.filter((o) => !o.show);
     for (const o of t.options) o.label = clean(o.label);
+    // near-duplicates left out, the default and every combination's colors always kept (DROP), and
+    // the rest grouped by color family, light to dark (Tom, 12-13)
+    const used = new Set([t.current].concat((man.combos || []).map((c) => c[g])));
+    t.options = t.options.filter((o) => !(GONE[g] || []).includes(o.key)
+                                        && (used.has(o.key) || !(DROP[g] || []).includes(o.key)));
+    if (t.options.every((o) => o.hex)) {
+      for (const o of t.options) o.family = family(o.hex);
+      t.options.sort((a, b) => a.family.rank - b.family.rank || b.family.l - a.family.l);
+    }
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
     const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); },
-                           t.options.map((o) => o.hex));
+                           t.options.map((o) => o.hex), t.options.map((o) => o.family && o.family.name));
     tints[g] = { meshes, altMeshes, options: t.options, i, def: i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
@@ -265,6 +275,36 @@ async function setupTints(root) {
     box.insertBefore(sel.parentNode, box.firstChild);
     combos = { list: man.combos, i: -1, sel };
   }
+}
+// colors left out of the lists as near-duplicates of another (Tom, 12-13: keep the tile's colors and
+// named ones like Quixotic Plum). Tub: the generic navy and slate (Naval, Polo Blue and the Slate
+// Blue tile are close), black red (Rookwood Red), and each tile color's matte where its gloss is
+// nearly the same; tub and walls: Naval (Polo Blue), Newburyport and Stiffkey Blue (Van Deusen
+// Blue), Peppercorn (between Iron Ore and Kendall Charcoal); walls: the deeper gray-blue (Van
+// Deusen Blue) and cream (Edgecomb Gray). The bake still makes them; only the lists drop them
+const DROP = {
+  tub: ["navy", "slate", "black-red", "tile-king-tide-matte", "tile-caspian-sea-matte", "tile-carmine-matte",
+        "tile-red-iron-matte", "naval", "newburyport-blue", "stiffkey-blue", "peppercorn"],
+  walls: ["naval", "newburyport-blue", "stiffkey-blue", "peppercorn", "gray-blue-deep", "cream"],
+};
+// and colors that are out altogether, with any combination using them (Tom, 12-13: no Azul, for
+// anything)
+const GONE = { tile: ["azul-matte"], tub: ["tile-azul-matte"] };
+// a color's family, for grouping the lists: whites and tans, grays and blacks, greens, blues,
+// purples, reds; l its lightness
+function family(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, ch = mx - mn;
+  let h = 0;
+  if (ch > 0) h = mx === r ? ((g - b) / ch + 6) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4;
+  h *= 60;
+  const f = (rank, name) => ({ rank, name, l });
+  if (ch < 0.04) return f(1, "Grays and blacks");
+  if (h >= 30 && h < 75) return f(0, "Whites and tans");
+  if (h >= 75 && h < 170) return f(2, "Greens");
+  if (h >= 170 && h < 250) return f(3, "Blues");
+  if (h >= 250 && h < 330) return f(4, "Purples");
+  return f(5, "Reds");
 }
 // names without their parentheticals, paint codes and notes (Tom, 12-13)
 function clean(s) {
@@ -293,17 +333,20 @@ function inkOn(hex) {
 }
 // on the web page each is a dropdown (Tom, 12-12), each color shown beside it and behind its name in
 // the list (12-13); on the Quest, the color menu below
-function makeSelect(box, name, labels, onPick, hexes) {
+function makeSelect(box, name, labels, onPick, hexes, groups) {
   const wrap = document.createElement("label");
   wrap.textContent = name + " ";
   const sw = document.createElement("span");
   sw.style.cssText = "border:1px solid #888;border-radius:3px;overflow:hidden;margin-left:auto";
   const sel = document.createElement("select");
+  let og = null;
   labels.forEach((l, k) => {
     const o = document.createElement("option"); o.value = k; o.textContent = l;
     const h = hexes && hexes[k];
     if (typeof h === "string") { o.style.background = h; o.style.color = inkOn(h); }
-    sel.appendChild(o);
+    const gname = groups && groups[k];                    // each color family under its heading
+    if (gname && (!og || og.label !== gname)) { og = document.createElement("optgroup"); og.label = gname; sel.appendChild(og); }
+    (gname ? og : sel).appendChild(o);
   });
   sel.swatch = () => paintSwatch(sw, hexes && hexes[+sel.value]);
   sel.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
