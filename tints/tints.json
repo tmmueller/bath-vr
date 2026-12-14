@@ -5,88 +5,105 @@
    {
     "key": "king-tide-gloss",
     "label": "King Tide Gloss",
-    "file": "tile-king-tide-gloss.jpg"
+    "file": "tile-king-tide-gloss.jpg",
+    "hex": "#2e4955"
    },
    {
     "key": "king-tide-matte",
     "label": "King Tide Matte",
-    "file": "tile-king-tide-matte.jpg"
+    "file": "tile-king-tide-matte.jpg",
+    "hex": "#3a525a"
    },
    {
     "key": "caspian-sea-gloss",
     "label": "Caspian Sea Gloss",
-    "file": "tile-caspian-sea-gloss.jpg"
+    "file": "tile-caspian-sea-gloss.jpg",
+    "hex": "#002b32"
    },
    {
     "key": "caspian-sea-matte",
     "label": "Caspian Sea Matte",
-    "file": "tile-caspian-sea-matte.jpg"
+    "file": "tile-caspian-sea-matte.jpg",
+    "hex": "#003443"
    },
    {
     "key": "alberta-blue-gloss",
     "label": "Alberta Blue Gloss",
-    "file": "tile-alberta-blue-gloss.jpg"
+    "file": "tile-alberta-blue-gloss.jpg",
+    "hex": "#b0bbbf"
    },
    {
     "key": "alberta-blue-matte",
     "label": "Alberta Blue Matte",
-    "file": "tile-alberta-blue-matte.jpg"
+    "file": "tile-alberta-blue-matte.jpg",
+    "hex": "#ccd0d1"
    },
    {
     "key": "hood-river-gloss",
     "label": "Hood River Gloss",
-    "file": "tile-hood-river-gloss.jpg"
+    "file": "tile-hood-river-gloss.jpg",
+    "hex": "#a1aba6"
    },
    {
     "key": "hood-river-matte",
     "label": "Hood River Matte",
-    "file": "tile-hood-river-matte.jpg"
+    "file": "tile-hood-river-matte.jpg",
+    "hex": "#c8d4d6"
    },
    {
     "key": "carmine-gloss",
     "label": "Carmine Gloss",
-    "file": "tile-carmine-gloss.jpg"
+    "file": "tile-carmine-gloss.jpg",
+    "hex": "#6b2718"
    },
    {
     "key": "carmine-matte",
     "label": "Carmine Matte",
-    "file": "tile-carmine-matte.jpg"
+    "file": "tile-carmine-matte.jpg",
+    "hex": "#6e241a"
    },
    {
     "key": "red-iron-gloss",
     "label": "Red Iron Gloss",
-    "file": "tile-red-iron-gloss.jpg"
+    "file": "tile-red-iron-gloss.jpg",
+    "hex": "#763a25"
    },
    {
     "key": "red-iron-matte",
     "label": "Red Iron Matte",
-    "file": "tile-red-iron-matte.jpg"
+    "file": "tile-red-iron-matte.jpg",
+    "hex": "#683a2c"
    },
    {
     "key": "azul-matte",
     "label": "Azul Matte",
-    "file": "tile-azul-matte.jpg"
+    "file": "tile-azul-matte.jpg",
+    "hex": "#32317b"
    },
    {
     "key": "slate-blue-matte",
     "label": "Slate Blue Matte",
-    "file": "tile-slate-blue-matte.jpg"
+    "file": "tile-slate-blue-matte.jpg",
+    "hex": "#4c5561"
    },
    {
     "key": "painted-sky-gloss",
     "label": "Painted Sky Gloss",
-    "file": "tile-painted-sky-gloss.jpg"
+    "file": "tile-painted-sky-gloss.jpg",
+    "hex": "#b9a7a7"
    },
    {
     "key": "thistle-matte",
     "label": "Thistle Matte",
-    "file": "tile-thistle-matte.jpg"
+    "file": "tile-thistle-matte.jpg",
+    "hex": "#a2a2a4"
    },
    {
     "key": "subway-36",
     "label": "White 3x6 subway, as the walls",
     "file": null,
-    "show": "alt shower"
+    "show": "alt shower",
+    "hex": "#ece4d3"
    }
   ],
   "current": "subway-36",
@@ -98,192 +115,230 @@
    {
     "key": "rookwood-red",
     "label": "Rookwood Red",
-    "file": "tub-rookwood-red.jpg"
+    "file": "tub-rookwood-red.jpg",
+    "hex": "#4b2929"
    },
    {
     "key": "black-red",
     "label": "Black Red",
-    "file": "tub-black-red.jpg"
+    "file": "tub-black-red.jpg",
+    "hex": "#412227"
    },
    {
     "key": "navy",
     "label": "Navy",
-    "file": "tub-navy.jpg"
+    "file": "tub-navy.jpg",
+    "hex": "#1f2a44"
    },
    {
     "key": "burgundy",
     "label": "Burgundy",
-    "file": "tub-burgundy.jpg"
+    "file": "tub-burgundy.jpg",
+    "hex": "#5c1622"
    },
    {
     "key": "slate",
     "label": "Slate",
-    "file": "tub-slate.jpg"
+    "file": "tub-slate.jpg",
+    "hex": "#565c62"
    },
    {
     "key": "edgecomb-gray",
     "label": "Edgecomb Gray",
-    "file": "tub-edgecomb-gray.jpg"
+    "file": "tub-edgecomb-gray.jpg",
+    "hex": "#d9d3c4"
    },
    {
     "key": "hale-navy",
     "label": "Hale Navy",
-    "file": "tub-hale-navy.jpg"
+    "file": "tub-hale-navy.jpg",
+    "hex": "#434b56"
    },
    {
     "key": "tile-king-tide-gloss",
     "label": "King Tide Gloss (as the tile)",
-    "file": "tub-tile-king-tide-gloss.jpg"
+    "file": "tub-tile-king-tide-gloss.jpg",
+    "hex": "#2e4955"
    },
    {
     "key": "tile-king-tide-matte",
     "label": "King Tide Matte (as the tile)",
-    "file": "tub-tile-king-tide-matte.jpg"
+    "file": "tub-tile-king-tide-matte.jpg",
+    "hex": "#3a525a"
    },
    {
     "key": "tile-caspian-sea-gloss",
     "label": "Caspian Sea Gloss (as the tile)",
-    "file": "tub-tile-caspian-sea-gloss.jpg"
+    "file": "tub-tile-caspian-sea-gloss.jpg",
+    "hex": "#002b32"
    },
    {
     "key": "tile-caspian-sea-matte",
     "label": "Caspian Sea Matte (as the tile)",
-    "file": "tub-tile-caspian-sea-matte.jpg"
+    "file": "tub-tile-caspian-sea-matte.jpg",
+    "hex": "#003443"
    },
    {
     "key": "tile-alberta-blue-gloss",
     "label": "Alberta Blue Gloss (as the tile)",
-    "file": "tub-tile-alberta-blue-gloss.jpg"
+    "file": "tub-tile-alberta-blue-gloss.jpg",
+    "hex": "#b0bbbf"
    },
    {
     "key": "tile-alberta-blue-matte",
     "label": "Alberta Blue Matte (as the tile)",
-    "file": "tub-tile-alberta-blue-matte.jpg"
+    "file": "tub-tile-alberta-blue-matte.jpg",
+    "hex": "#ccd0d1"
    },
    {
     "key": "tile-hood-river-gloss",
     "label": "Hood River Gloss (as the tile)",
-    "file": "tub-tile-hood-river-gloss.jpg"
+    "file": "tub-tile-hood-river-gloss.jpg",
+    "hex": "#a1aba6"
    },
    {
     "key": "tile-hood-river-matte",
     "label": "Hood River Matte (as the tile)",
-    "file": "tub-tile-hood-river-matte.jpg"
+    "file": "tub-tile-hood-river-matte.jpg",
+    "hex": "#c8d4d6"
    },
    {
     "key": "tile-carmine-gloss",
     "label": "Carmine Gloss (as the tile)",
-    "file": "tub-tile-carmine-gloss.jpg"
+    "file": "tub-tile-carmine-gloss.jpg",
+    "hex": "#6b2718"
    },
    {
     "key": "tile-carmine-matte",
     "label": "Carmine Matte (as the tile)",
-    "file": "tub-tile-carmine-matte.jpg"
+    "file": "tub-tile-carmine-matte.jpg",
+    "hex": "#6e241a"
    },
    {
     "key": "tile-red-iron-gloss",
     "label": "Red Iron Gloss (as the tile)",
-    "file": "tub-tile-red-iron-gloss.jpg"
+    "file": "tub-tile-red-iron-gloss.jpg",
+    "hex": "#763a25"
    },
    {
     "key": "tile-red-iron-matte",
     "label": "Red Iron Matte (as the tile)",
-    "file": "tub-tile-red-iron-matte.jpg"
+    "file": "tub-tile-red-iron-matte.jpg",
+    "hex": "#683a2c"
    },
    {
     "key": "tile-azul-matte",
     "label": "Azul Matte (as the tile)",
-    "file": "tub-tile-azul-matte.jpg"
+    "file": "tub-tile-azul-matte.jpg",
+    "hex": "#32317b"
    },
    {
     "key": "tile-slate-blue-matte",
     "label": "Slate Blue Matte (as the tile)",
-    "file": "tub-tile-slate-blue-matte.jpg"
+    "file": "tub-tile-slate-blue-matte.jpg",
+    "hex": "#4c5561"
    },
    {
     "key": "tile-painted-sky-gloss",
     "label": "Painted Sky Gloss (as the tile)",
-    "file": "tub-tile-painted-sky-gloss.jpg"
+    "file": "tub-tile-painted-sky-gloss.jpg",
+    "hex": "#b9a7a7"
    },
    {
     "key": "tile-thistle-matte",
     "label": "Thistle Matte (as the tile)",
-    "file": "tub-tile-thistle-matte.jpg"
+    "file": "tub-tile-thistle-matte.jpg",
+    "hex": "#a2a2a4"
    },
    {
     "key": "naval",
     "label": "Naval (SW 6244)",
-    "file": "tub-naval.jpg"
+    "file": "tub-naval.jpg",
+    "hex": "#2f3d4c"
    },
    {
     "key": "polo-blue",
     "label": "Polo Blue (BM 2062-10)",
-    "file": "tub-polo-blue.jpg"
+    "file": "tub-polo-blue.jpg",
+    "hex": "#333b44"
    },
    {
     "key": "newburyport-blue",
     "label": "Newburyport Blue (BM HC-155)",
-    "file": "tub-newburyport-blue.jpg"
+    "file": "tub-newburyport-blue.jpg",
+    "hex": "#465566"
    },
    {
     "key": "van-deusen-blue",
     "label": "Van Deusen Blue (BM HC-156)",
-    "file": "tub-van-deusen-blue.jpg"
+    "file": "tub-van-deusen-blue.jpg",
+    "hex": "#485b6e"
    },
    {
     "key": "stiffkey-blue",
     "label": "Stiffkey Blue (F&B 281)",
-    "file": "tub-stiffkey-blue.jpg"
+    "file": "tub-stiffkey-blue.jpg",
+    "hex": "#4d5b6a"
    },
    {
     "key": "tricorn-black",
     "label": "Tricorn Black (SW 6258)",
-    "file": "tub-tricorn-black.jpg"
+    "file": "tub-tricorn-black.jpg",
+    "hex": "#2f2f30"
    },
    {
     "key": "iron-ore",
     "label": "Iron Ore (SW 7069)",
-    "file": "tub-iron-ore.jpg"
+    "file": "tub-iron-ore.jpg",
+    "hex": "#434341"
    },
    {
     "key": "peppercorn",
     "label": "Peppercorn (SW 7674)",
-    "file": "tub-peppercorn.jpg"
+    "file": "tub-peppercorn.jpg",
+    "hex": "#585858"
    },
    {
     "key": "kendall-charcoal",
     "label": "Kendall Charcoal (BM HC-166)",
-    "file": "tub-kendall-charcoal.jpg"
+    "file": "tub-kendall-charcoal.jpg",
+    "hex": "#686662"
    },
    {
     "key": "amherst-gray",
     "label": "Amherst Gray (BM HC-167)",
-    "file": "tub-amherst-gray.jpg"
+    "file": "tub-amherst-gray.jpg",
+    "hex": "#757670"
    },
    {
     "key": "cityscape",
     "label": "Cityscape (SW 7067)",
-    "file": "tub-cityscape.jpg"
+    "file": "tub-cityscape.jpg",
+    "hex": "#7f817e"
    },
    {
     "key": "chelsea-gray",
     "label": "Chelsea Gray (BM HC-168)",
-    "file": "tub-chelsea-gray.jpg"
+    "file": "tub-chelsea-gray.jpg",
+    "hex": "#86847c"
    },
    {
     "key": "quixotic-plum",
     "label": "Quixotic Plum (SW 6265), the office?",
-    "file": "tub-quixotic-plum.jpg"
+    "file": "tub-quixotic-plum.jpg",
+    "hex": "#4a4653"
    },
    {
     "key": "preference-red",
     "label": "Preference Red (F&B 297)",
-    "file": "tub-preference-red.jpg"
+    "file": "tub-preference-red.jpg",
+    "hex": "#6f4449"
    },
    {
     "key": "caliente",
     "label": "Caliente (BM AF-290)",
-    "file": "tub-caliente.jpg"
+    "file": "tub-caliente.jpg",
+    "hex": "#8b2829"
    }
   ],
   "current": "tricorn-black"
@@ -294,107 +349,128 @@
    {
     "key": "hale-navy",
     "label": "Hale Navy",
-    "file": "walls-hale-navy.jpg"
+    "file": "walls-hale-navy.jpg",
+    "hex": "#434b56"
    },
    {
     "key": "gray-blue",
     "label": "Gray Blue",
-    "file": "walls-gray-blue.jpg"
+    "file": "walls-gray-blue.jpg",
+    "hex": "#7a8b96"
    },
    {
     "key": "white",
     "label": "White",
-    "file": "walls-white.jpg"
+    "file": "walls-white.jpg",
+    "hex": "#f0eee8"
    },
    {
     "key": "cream",
     "label": "Cream",
-    "file": "walls-cream.jpg"
+    "file": "walls-cream.jpg",
+    "hex": "#e2d6ba"
    },
    {
     "key": "dusty-blue",
     "label": "Dusty Blue",
-    "file": "walls-dusty-blue.jpg"
+    "file": "walls-dusty-blue.jpg",
+    "hex": "#96a8b2"
    },
    {
     "key": "gray-blue-deep",
     "label": "Gray Blue Deep",
-    "file": "walls-gray-blue-deep.jpg"
+    "file": "walls-gray-blue-deep.jpg",
+    "hex": "#5c6e7c"
    },
    {
     "key": "edgecomb-gray",
     "label": "Edgecomb Gray",
-    "file": "walls-edgecomb-gray.jpg"
+    "file": "walls-edgecomb-gray.jpg",
+    "hex": "#d9d3c4"
    },
    {
     "key": "lenox-tan",
     "label": "Lenox Tan",
-    "file": "walls-lenox-tan.jpg"
+    "file": "walls-lenox-tan.jpg",
+    "hex": "#c3af8f"
    },
    {
     "key": "naval",
     "label": "Naval (SW 6244)",
-    "file": "walls-naval.jpg"
+    "file": "walls-naval.jpg",
+    "hex": "#2f3d4c"
    },
    {
     "key": "polo-blue",
     "label": "Polo Blue (BM 2062-10)",
-    "file": "walls-polo-blue.jpg"
+    "file": "walls-polo-blue.jpg",
+    "hex": "#333b44"
    },
    {
     "key": "newburyport-blue",
     "label": "Newburyport Blue (BM HC-155)",
-    "file": "walls-newburyport-blue.jpg"
+    "file": "walls-newburyport-blue.jpg",
+    "hex": "#465566"
    },
    {
     "key": "van-deusen-blue",
     "label": "Van Deusen Blue (BM HC-156)",
-    "file": "walls-van-deusen-blue.jpg"
+    "file": "walls-van-deusen-blue.jpg",
+    "hex": "#485b6e"
    },
    {
     "key": "stiffkey-blue",
     "label": "Stiffkey Blue (F&B 281)",
-    "file": "walls-stiffkey-blue.jpg"
+    "file": "walls-stiffkey-blue.jpg",
+    "hex": "#4d5b6a"
    },
    {
     "key": "tricorn-black",
     "label": "Tricorn Black (SW 6258)",
-    "file": "walls-tricorn-black.jpg"
+    "file": "walls-tricorn-black.jpg",
+    "hex": "#2f2f30"
    },
    {
     "key": "iron-ore",
     "label": "Iron Ore (SW 7069)",
-    "file": "walls-iron-ore.jpg"
+    "file": "walls-iron-ore.jpg",
+    "hex": "#434341"
    },
    {
     "key": "peppercorn",
     "label": "Peppercorn (SW 7674)",
-    "file": "walls-peppercorn.jpg"
+    "file": "walls-peppercorn.jpg",
+    "hex": "#585858"
    },
    {
     "key": "kendall-charcoal",
     "label": "Kendall Charcoal (BM HC-166)",
-    "file": "walls-kendall-charcoal.jpg"
+    "file": "walls-kendall-charcoal.jpg",
+    "hex": "#686662"
    },
    {
     "key": "amherst-gray",
     "label": "Amherst Gray (BM HC-167)",
-    "file": "walls-amherst-gray.jpg"
+    "file": "walls-amherst-gray.jpg",
+    "hex": "#757670"
    },
    {
     "key": "cityscape",
     "label": "Cityscape (SW 7067)",
-    "file": "walls-cityscape.jpg"
+    "file": "walls-cityscape.jpg",
+    "hex": "#7f817e"
    },
    {
     "key": "chelsea-gray",
     "label": "Chelsea Gray (BM HC-168)",
-    "file": "walls-chelsea-gray.jpg"
+    "file": "walls-chelsea-gray.jpg",
+    "hex": "#86847c"
    },
    {
     "key": "quixotic-plum",
     "label": "Quixotic Plum (SW 6265), the office?",
-    "file": "walls-quixotic-plum.jpg"
+    "file": "walls-quixotic-plum.jpg",
+    "hex": "#4a4653"
    }
   ],
   "current": "quixotic-plum"

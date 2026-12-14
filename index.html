@@ -50,14 +50,13 @@
     <li>W A S D, the arrow keys or the mouse wheel walk. The left and right arrows turn; tilting the wheel steps sideways.</li>
     <li>On a phone: drag one finger to look. Drag two fingers to walk the way they move (up is forward); spreading them also walks forward, pinching back.</li>
     <li>O opens the shower door.</li>
-    <li>The lists at the top right change the tile, tub and wall colors, or pick a whole combination.</li>
+    <li>The lists at the top right change the colors, or pick a whole combination. M opens the same choices as the headset's menu.</li>
   </ul>
   <h3>In VR (Quest)</h3>
   <ul>
     <li>The left stick walks; the right stick turns. Point the right controller at the floor and pull its trigger to stand there.</li>
     <li>A opens the shower door; hold B to leave VR.</li>
-    <li>X changes the tile, Y the tub, the left grip the walls, and the left trigger whole combinations.</li>
-    <li>The right grip goes back to the default colors.</li>
+    <li>X on the left controller opens the color menu. Point the right controller and pull its trigger to pick: the arrows step through a row, its name opens the whole list. X again closes it.</li>
   </ul>
   <form method="dialog" style="text-align:right"><button>Close</button></form>
 </dialog>
@@ -230,7 +229,7 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
 // image of each surface in every color (tints/, listed in tints/tints.json), lit by a room baked
 // with those surfaces gray, so a color never tints its neighbors; a switch swaps the image
 const tints = {};                          // group -> {meshes, options, i, cache}
-const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls" };
+const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls", plates: "Switch plates", paddles: "Switch paddles" };
 const texLoader = new THREE.TextureLoader();
 async function setupTints(root) {
   const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
@@ -250,36 +249,76 @@ async function setupTints(root) {
     const altMeshes = t.alt ? find(t.alt) : [];
     for (const m of altMeshes) m.visible = false;
     if (!altMeshes.length) t.options = t.options.filter((o) => !o.show);
+    for (const o of t.options) o.label = clean(o.label);
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
-    const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); });
+    const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); },
+                           t.options.map((o) => o.hex));
     tints[g] = { meshes, altMeshes, options: t.options, i, def: i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
   }
   // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
   if (man.combos && man.combos.length) {
+    for (const c of man.combos) c.label = clean(c.label);
     const sel = makeSelect(box, "Combination", ["(choose one)"].concat(man.combos.map((c) => c.label)),
-                           (k) => { if (k > 0) pickCombo(k - 1); });
+                           (k) => { if (k > 0) pickCombo(k - 1); },
+                           [null].concat(man.combos.map(comboHex)));
     box.insertBefore(sel.parentNode, box.firstChild);
     combos = { list: man.combos, i: -1, sel };
   }
 }
-// on the web page each is a dropdown (Tom, 12-12); on the Quest the controller buttons step through them
-function makeSelect(box, name, labels, onPick) {
+// names without their parentheticals, paint codes and notes (Tom, 12-13)
+function clean(s) {
+  return s.replace(/\s*\([^)]*\)/g, "").replace(/, the office\?$/, "").trim();
+}
+// a combination's three colors: tile, tub, walls
+function comboHex(c) {
+  return ["tile", "tub", "walls"].map((g) => tints[g] && (tints[g].options.find((o) => o.key === c[g]) || {}).hex);
+}
+// a color sample: one color, or a combination's three side by side (Tom, 12-13). Models baked before
+// 12-13 carry no colors, and show none
+function paintSwatch(el, h) {
+  el.innerHTML = "";
+  const hs = (Array.isArray(h) ? h : [h]).filter(Boolean);
+  el.style.display = hs.length ? "inline-flex" : "none";
+  for (const x of hs) {
+    const d = document.createElement("span");
+    d.style.cssText = "width:" + (hs.length > 1 ? 8 : 20) + "px;height:20px;background:" + x;
+    el.appendChild(d);
+  }
+}
+// readable text on a color: black on light, white on dark
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16), y = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return y > 140 ? "#000" : "#fff";
+}
+// on the web page each is a dropdown (Tom, 12-12), each color shown beside it and behind its name in
+// the list (12-13); on the Quest, the color menu below
+function makeSelect(box, name, labels, onPick, hexes) {
   const wrap = document.createElement("label");
   wrap.textContent = name + " ";
+  const sw = document.createElement("span");
+  sw.style.cssText = "border:1px solid #888;border-radius:3px;overflow:hidden;margin-left:auto";
   const sel = document.createElement("select");
-  labels.forEach((l, k) => { const o = document.createElement("option"); o.value = k; o.textContent = l; sel.appendChild(o); });
+  labels.forEach((l, k) => {
+    const o = document.createElement("option"); o.value = k; o.textContent = l;
+    const h = hexes && hexes[k];
+    if (typeof h === "string") { o.style.background = h; o.style.color = inkOn(h); }
+    sel.appendChild(o);
+  });
+  sel.swatch = () => paintSwatch(sw, hexes && hexes[+sel.value]);
   sel.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
   sel.onkeydown = (e) => e.stopPropagation();              // arrow keys choose, not walk
-  sel.onchange = () => { onPick(+sel.value); sel.blur(); };
+  sel.onchange = () => { onPick(+sel.value); sel.swatch(); sel.blur(); };
+  wrap.appendChild(sw);
   wrap.appendChild(sel);
+  sel.swatch();
   wrap.onpointerdown = (e) => e.stopPropagation();
   box.appendChild(wrap);
   return sel;
 }
 let combos = null;
 function clearCombo() {
-  if (combos) { combos.i = -1; combos.sel.value = 0; }
+  if (combos) { combos.i = -1; combos.sel.value = 0; combos.sel.swatch(); }
 }
 function pickCombo(i) {
   combos.i = i;
@@ -291,6 +330,7 @@ function pickCombo(i) {
     if (k >= 0) setTint(g, k);
   }
   combos.sel.value = i + 1;
+  combos.sel.swatch();
   showToast(c.label);
 }
 function cycleCombo() {
@@ -305,6 +345,7 @@ window.resetTints = resetTints;   // for checking
 function labelTint(g) {
   const t = tints[g];
   t.sel.value = t.i;
+  t.sel.swatch();
 }
 function cycleTint(g) {
   const t = tints[g];
@@ -347,6 +388,7 @@ toast.visible = false;
 camera.add(toast);
 let toastLeft = 0;
 function showToast(text) {
+  if (menu.visible) return;                          // the open menu already shows the choice
   const c = toastCanvas.getContext("2d");
   c.clearRect(0, 0, 512, 96);
   c.fillStyle = "rgba(0,0,0,0.65)"; c.fillRect(0, 0, 512, 96);
@@ -358,6 +400,123 @@ function showToast(text) {
   toast.visible = true; toastLeft = 2.0;
 }
 window.cycleTint = cycleTint; window.cycleCombo = cycleCombo;   // for checking
+
+// in VR, one menu for all the colors (Tom, 12-13), in place of a button for each: X on the left
+// controller opens it in front of you, and the right controller points and its trigger picks, as
+// the page's lists do. Each row steps with its arrows, or its name opens the whole list. On the
+// desktop, M opens it and a click picks
+const MW = 1024, MH = 768, PW = 0.64, PH = 0.48;          // canvas pixels; the panel in meters
+const menuCanvas = document.createElement("canvas");
+menuCanvas.width = MW; menuCanvas.height = MH;
+const menuTex = new THREE.CanvasTexture(menuCanvas);
+menuTex.colorSpace = THREE.SRGBColorSpace;
+const menu = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH),
+  new THREE.MeshBasicMaterial({ map: menuTex, transparent: true, depthTest: false, toneMapped: false }));
+menu.renderOrder = 1001; menu.visible = false;
+menu.raycast = () => {};                  // walking and pointing at the floor see through it
+scene.add(menu);
+const cursor = new THREE.Mesh(new THREE.CircleGeometry(0.007, 16),
+  new THREE.MeshBasicMaterial({ color: 0xffcc33, depthTest: false, toneMapped: false }));
+cursor.renderOrder = 1002; cursor.raycast = () => {}; cursor.visible = false;
+menu.add(cursor);
+let menuList = null;                      // the row whose whole list is showing, or null
+let menuHits = [];                        // [x0, y0, x1, y1, action] in canvas pixels
+const menuRows = () => (combos ? ["combo"] : []).concat(Object.keys(tints));
+const optLabels = (g) => g === "combo" ? combos.list.map((c) => c.label) : tints[g].options.map((o) => o.label);
+const optIndex = (g) => g === "combo" ? combos.i : tints[g].i;
+function menuPick(g, k) {
+  if (g === "combo") pickCombo(k);
+  else { setTint(g, k); clearCombo(); }
+}
+function menuStep(g, d) {
+  const n = optLabels(g).length, i = optIndex(g);
+  menuPick(g, ((i < 0 ? (d > 0 ? -1 : 0) : i) + d + n) % n);
+}
+function drawMenu() {
+  const c = menuCanvas.getContext("2d");
+  menuHits = [];
+  c.clearRect(0, 0, MW, MH);
+  c.fillStyle = "rgba(24,24,24,0.9)"; c.fillRect(0, 0, MW, MH);
+  const text = (s, x, y, w, px, align, color) => {
+    do { c.font = px + "px sans-serif"; } while (c.measureText(s).width > w && --px > 12);
+    c.fillStyle = color || "#fff"; c.textAlign = align; c.textBaseline = "middle";
+    c.fillText(s, align === "center" ? x + w / 2 : x, y);
+  };
+  const button = (x0, y0, x1, y1, s, act, on, hex) => {
+    c.fillStyle = on ? "#2a6f9e" : "#3c3c3c"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    // the color's sample at the left end: one square, or a combination's three strips (12-13)
+    const hs = (Array.isArray(hex) ? hex : [hex]).filter(Boolean);
+    let tx = x0 + 8;
+    if (hs.length) {
+      const sz = y1 - y0 - 12, w = sz / hs.length;
+      hs.forEach((h, k) => { c.fillStyle = h; c.fillRect(x0 + 6 + k * w, y0 + 6, w, sz); });
+      c.strokeStyle = "#999"; c.lineWidth = 1; c.strokeRect(x0 + 6, y0 + 6, sz, sz);
+      tx = x0 + 14 + sz;
+    }
+    text(s, tx, (y0 + y1) / 2, x1 - tx - 8, 30, "center");
+    menuHits.push([x0, y0, x1, y1, act]);
+  };
+  const hexOf = (g, k) => k < 0 ? null : g === "combo" ? comboHex(combos.list[k]) : tints[g].options[k].hex;
+  const top = 84, bottom = MH - 104;
+  if (!menuList) {
+    text("Colors", 24, 44, 600, 40, "left");
+    const rows = menuRows(), h = Math.min(86, (bottom - top) / Math.max(1, rows.length));
+    rows.forEach((g, r) => {
+      const y0 = top + r * h, y1 = y0 + h - 10, i = optIndex(g);
+      text(g === "combo" ? "Combination" : NAMES[g] || g, 24, (y0 + y1) / 2, 210, 30, "left", "#ccc");
+      button(244, y0, 314, y1, "◀", () => menuStep(g, -1));
+      button(324, y0, 930, y1, i >= 0 ? optLabels(g)[i] : "(choose one)", () => { menuList = g; }, false, hexOf(g, i));
+      button(940, y0, 1004, y1, "▶", () => menuStep(g, 1));
+    });
+    button(20, MH - 84, 500, MH - 20, "Default colors", () => resetTints());
+    button(524, MH - 84, 1004, MH - 20, "Close", () => closeMenu());
+  } else {
+    const g = menuList, opts = optLabels(g), cur = optIndex(g), n = opts.length;
+    text(g === "combo" ? "Combination" : NAMES[g] || g, 24, 44, 900, 40, "left");
+    const cols = n > 30 ? 3 : n > 12 ? 2 : 1, per = Math.ceil(n / cols);
+    const h = Math.min(64, (bottom - top) / per), cw = (MW - 40) / cols;
+    opts.forEach((s, k) => {
+      const col = Math.floor(k / per), row = k % per;
+      const x0 = 20 + col * cw, y0 = top + row * h;
+      button(x0, y0, x0 + cw - 8, y0 + h - 6, s, () => { menuPick(g, k); menuList = null; }, k === cur, hexOf(g, k));
+    });
+    button(20, MH - 84, 1004, MH - 20, "Back", () => { menuList = null; });
+  }
+  menuTex.needsUpdate = true;
+}
+const headP = new THREE.Vector3(), headD = new THREE.Vector3();
+function openMenu() {
+  camera.getWorldPosition(headP);
+  camera.getWorldDirection(headD); headD.y = 0;
+  if (headD.lengthSq() < 1e-6) headD.set(0, 0, -1);
+  headD.normalize();
+  menu.position.copy(headP).addScaledVector(headD, 0.75);
+  menu.position.y = headP.y - 0.12;
+  menu.lookAt(headP.x, menu.position.y, headP.z);
+  menuList = null;
+  drawMenu();
+  menu.visible = true;
+}
+function closeMenu() { menu.visible = false; cursor.visible = false; }
+// where a ray meets the panel, in canvas pixels, or null
+const menuPlane = new THREE.Plane(), menuPt = new THREE.Vector3(), menuN = new THREE.Vector3();
+function menuAt(r) {
+  if (!menu.visible || !r) return null;
+  menu.updateMatrixWorld();
+  menuN.set(0, 0, 1).transformDirection(menu.matrixWorld);
+  menuPlane.setFromNormalAndCoplanarPoint(menuN, menu.position);
+  if (!r.ray.intersectPlane(menuPlane, menuPt)) return null;
+  const l = menu.worldToLocal(menuPt.clone());
+  if (Math.abs(l.x) > PW / 2 || Math.abs(l.y) > PH / 2) return null;
+  return { local: l, x: (l.x / PW + 0.5) * MW, y: (0.5 - l.y / PH) * MH };
+}
+function menuPress(x, y) {
+  const h = menuHits.find((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  if (!h) return;
+  h[4]();
+  if (menu.visible) drawMenu();
+}
+window.openMenu = openMenu; window.menuPress = menuPress; window.closeMenu = closeMenu;   // for checking
 
 // desktop: drag to look, WASD to walk
 // on a phone (Tom, 12-12): one finger looks, about three times as fast as the mouse (a phone's
@@ -382,7 +541,13 @@ const lift = (e) => {
   if (e.type === "pointerup" && tapAt && !twoFingers && touches.size <= 1) {
     const now = performance.now();
     const still = Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) < 10 && now - tapAt[2] < 300;
-    if (still) {
+    if (still && menu.visible) {                 // a click on the color menu (desktop)
+      const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const p = menuAt(ray);
+      if (p) menuPress(p.x, p.y);
+      lastTap = null;
+    } else if (still) {
       if (lastTap && now - lastTap[2] < 400 && Math.hypot(e.clientX - lastTap[0], e.clientY - lastTap[1]) < 30) {
         lastTap = null;
         const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -422,6 +587,7 @@ const keys = new Set();
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "o" && !e.repeat) doorOpen = !doorOpen;
+  if (k === "m" && !e.repeat) menu.visible ? closeMenu() : openMenu();
   if (k.startsWith("arrow")) e.preventDefault();
   keys.add(k);
 });
@@ -509,7 +675,7 @@ function headOk() {
 }
 
 // turn the rig about where the head is, so you turn in place
-let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false, gripHeld = false;
+let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false;
 const leftHeld = {};
 function snapTurn(angle) {
   const p = new THREE.Vector3();
@@ -560,12 +726,12 @@ renderer.setAnimationLoop(() => {
     if (!gp || gp.axes.length < 4) continue;
     if (src.handedness === "left") {
       mx += gp.axes[2]; mz += gp.axes[3];
-      // X the tile, Y the tub, the grip the walls, the trigger the combinations
-      for (const [bi, g] of [[4, "tile"], [5, "tub"], [1, "walls"], [0, "combo"]]) {
-        const p = gp.buttons[bi] && gp.buttons[bi].pressed;
-        if (p && !leftHeld[bi]) g === "combo" ? cycleCombo() : cycleTint(g);
-        leftHeld[bi] = p;
-      }
+      // X opens and closes the color menu; the left hand's other buttons do nothing, so a stray
+      // press changes nothing (Tom, 12-13: one button per color was easy to hit by accident and
+      // impossible to remember)
+      const x = gp.buttons[4] && gp.buttons[4].pressed;
+      if (x && !leftHeld[4]) menu.visible ? closeMenu() : openMenu();
+      leftHeld[4] = x;
     }
     if (src.handedness === "right") {
       const tx = gp.axes[2];
@@ -574,14 +740,16 @@ renderer.setAnimationLoop(() => {
       const a = gp.buttons[4] && gp.buttons[4].pressed;
       if (a && !aHeld) doorOpen = !doorOpen;
       aHeld = a;
-      // the trigger takes you to where the controller points (Tom, 12-13); the grip goes back to
-      // the default colors (the trigger did, 12-12)
+      // the trigger takes you to where the controller points (Tom, 12-13), or, with the color menu
+      // open, picks what it points at (and never moves you). Default colors are in the menu; the
+      // grip does nothing
       const tr = gp.buttons[0] && gp.buttons[0].pressed;
-      if (tr && !trigHeld) { const r = rightRay(); if (r) goTo(r); }
+      if (tr && !trigHeld) {
+        const r = rightRay();
+        if (menu.visible) { const p = menuAt(r); if (p) menuPress(p.x, p.y); }
+        else if (r) goTo(r);
+      }
       trigHeld = tr;
-      const gr = gp.buttons[1] && gp.buttons[1].pressed;
-      if (gr && !gripHeld) resetTints();
-      gripHeld = gr;
       // B, held for a second, leaves VR back to the page (Tom, 12-12: how do I exit VR?)
       const b = gp.buttons[5] && gp.buttons[5].pressed;
       bHeld = b ? bHeld + dt : 0;
@@ -615,7 +783,11 @@ renderer.setAnimationLoop(() => {
     shade.material.opacity += (target - shade.material.opacity) * Math.min(1, dt * 8);
   }
   ring.visible = false;
-  if (renderer.xr.isPresenting) {
+  cursor.visible = false;
+  if (renderer.xr.isPresenting && menu.visible) {        // a dot where the controller points on the menu
+    const p = menuAt(rightRay());
+    if (p) { cursor.position.set(p.local.x, p.local.y, 0.002); cursor.visible = true; }
+  } else if (renderer.xr.isPresenting) {
     const r = rightRay(), p = r && floorTarget(r);
     if (p) { ring.position.set(p.x, p.y + 0.01, p.z); ring.visible = true; }
   }
