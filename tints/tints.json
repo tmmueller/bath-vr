@@ -75,12 +75,6 @@
     "hex": "#683a2c"
    },
    {
-    "key": "azul-matte",
-    "label": "Azul Matte",
-    "file": "tile-azul-matte.jpg",
-    "hex": "#32317b"
-   },
-   {
     "key": "slate-blue-matte",
     "label": "Slate Blue Matte",
     "file": "tile-slate-blue-matte.jpg",
@@ -227,12 +221,6 @@
     "hex": "#683a2c"
    },
    {
-    "key": "tile-azul-matte",
-    "label": "Azul Matte (as the tile)",
-    "file": "tub-tile-azul-matte.jpg",
-    "hex": "#32317b"
-   },
-   {
     "key": "tile-slate-blue-matte",
     "label": "Slate Blue Matte (as the tile)",
     "file": "tub-tile-slate-blue-matte.jpg",
@@ -324,7 +312,7 @@
    },
    {
     "key": "quixotic-plum",
-    "label": "Quixotic Plum (SW 6265), the office?",
+    "label": "Quixotic Plum (SW 6265)",
     "file": "tub-quixotic-plum.jpg",
     "hex": "#4a4653"
    },
@@ -341,7 +329,7 @@
     "hex": "#8b2829"
    }
   ],
-  "current": "tricorn-black"
+  "current": "rookwood-red"
  },
  "walls": {
   "mesh": "tint walls",
@@ -468,12 +456,126 @@
    },
    {
     "key": "quixotic-plum",
-    "label": "Quixotic Plum (SW 6265), the office?",
+    "label": "Quixotic Plum (SW 6265)",
     "file": "walls-quixotic-plum.jpg",
     "hex": "#4a4653"
    }
   ],
-  "current": "quixotic-plum"
+  "current": "hale-navy"
+ },
+ "plates": {
+  "mesh": "tint plates",
+  "options": [
+   {
+    "key": "white",
+    "label": "White",
+    "file": "plates-white.jpg",
+    "hex": "#f4f4f1"
+   },
+   {
+    "key": "almond",
+    "label": "Almond",
+    "file": "plates-almond.jpg",
+    "hex": "#ded0b6"
+   },
+   {
+    "key": "light-almond",
+    "label": "Light Almond",
+    "file": "plates-light-almond.jpg",
+    "hex": "#eae1ce"
+   },
+   {
+    "key": "ivory",
+    "label": "Ivory",
+    "file": "plates-ivory.jpg",
+    "hex": "#eee8d4"
+   },
+   {
+    "key": "brown",
+    "label": "Brown",
+    "file": "plates-brown.jpg",
+    "hex": "#5c4230"
+   },
+   {
+    "key": "black",
+    "label": "Black",
+    "file": "plates-black.jpg",
+    "hex": "#1c1c1c"
+   },
+   {
+    "key": "grey",
+    "label": "Grey",
+    "file": "plates-grey.jpg",
+    "hex": "#969693"
+   },
+   {
+    "key": "red",
+    "label": "Red",
+    "file": "plates-red.jpg",
+    "hex": "#a82024"
+   },
+   {
+    "key": "brass",
+    "label": "Brass",
+    "file": "plates-brass.jpg",
+    "hex": "#b08448"
+   }
+  ],
+  "current": "white"
+ },
+ "paddles": {
+  "mesh": "tint paddles",
+  "options": [
+   {
+    "key": "white",
+    "label": "White",
+    "file": "paddles-white.jpg",
+    "hex": "#f4f4f1"
+   },
+   {
+    "key": "almond",
+    "label": "Almond",
+    "file": "paddles-almond.jpg",
+    "hex": "#ded0b6"
+   },
+   {
+    "key": "light-almond",
+    "label": "Light Almond",
+    "file": "paddles-light-almond.jpg",
+    "hex": "#eae1ce"
+   },
+   {
+    "key": "ivory",
+    "label": "Ivory",
+    "file": "paddles-ivory.jpg",
+    "hex": "#eee8d4"
+   },
+   {
+    "key": "brown",
+    "label": "Brown",
+    "file": "paddles-brown.jpg",
+    "hex": "#5c4230"
+   },
+   {
+    "key": "black",
+    "label": "Black",
+    "file": "paddles-black.jpg",
+    "hex": "#1c1c1c"
+   },
+   {
+    "key": "grey",
+    "label": "Grey",
+    "file": "paddles-grey.jpg",
+    "hex": "#969693"
+   },
+   {
+    "key": "red",
+    "label": "Red",
+    "file": "paddles-red.jpg",
+    "hex": "#a82024"
+   }
+  ],
+  "current": "white"
  },
  "combos": [
   {
@@ -517,12 +619,6 @@
    "walls": "amherst-gray",
    "tile": "carmine-matte",
    "tub": "tricorn-black"
-  },
-  {
-   "label": "Azul, Quixotic Plum tub, Cityscape walls",
-   "walls": "cityscape",
-   "tile": "azul-matte",
-   "tub": "quixotic-plum"
   },
   {
    "label": "Slate Blue, Quixotic Plum tub, Chelsea Gray walls",
