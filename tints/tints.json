@@ -461,7 +461,13 @@
     "hex": "#4a4653"
    }
   ],
-  "current": "quixotic-plum"
+  "current": "quixotic-plum",
+  "extra": [
+   {
+    "mesh": "tint walls pony wainscot",
+    "suffix": "pony-wainscot"
+   }
+  ]
  },
  "plates": {
   "mesh": "tint plates",
@@ -576,6 +582,78 @@
    }
   ],
   "current": "white"
+ },
+ "variants": {
+  "frame": {
+   "label": "Cabinet frames",
+   "options": [
+    {
+     "key": "gold",
+     "label": "Thin bronzed gold",
+     "show": [
+      "frame gold",
+      "frame gold mirror",
+      "frame gold mirror.001"
+     ]
+    },
+    {
+     "key": "walnut",
+     "label": "Walnut",
+     "show": [
+      "frame walnut",
+      "frame walnut mirror",
+      "frame walnut mirror.001"
+     ]
+    },
+    {
+     "key": "black",
+     "label": "Black",
+     "show": [
+      "frame black",
+      "frame black mirror",
+      "frame black mirror.001"
+     ]
+    },
+    {
+     "key": "white",
+     "label": "White, like the trim",
+     "show": [
+      "frame white",
+      "frame white mirror",
+      "frame white mirror.001"
+     ]
+    }
+   ],
+   "current": "gold"
+  },
+  "pony": {
+   "label": "Pony wall",
+   "options": [
+    {
+     "key": "walnut",
+     "label": "Walnut",
+     "show": [
+      "pony walnut"
+     ]
+    },
+    {
+     "key": "wainscot",
+     "label": "Painted panels, like the walls",
+     "show": [
+      "pony wainscot",
+      "tint walls pony wainscot"
+     ]
+    },
+    {
+     "key": "subway",
+     "label": "White 3x6 subway, like the walls above",
+     "show": [
+      "pony subway"
+     ]
+    }
+   ],
+   "current": "walnut"
+  }
  },
  "combos": [
   {
