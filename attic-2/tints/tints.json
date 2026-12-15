@@ -1,3 +1,25 @@
 {
+ "variants": {
+  "sill": {
+   "label": "Window sill",
+   "options": [
+    {
+     "key": "flush",
+     "label": "Tiled to the window, no sill",
+     "show": [
+      "sill flush"
+     ]
+    },
+    {
+     "key": "stone",
+     "label": "Quartz sill",
+     "show": [
+      "sill stone"
+     ]
+    }
+   ],
+   "current": "flush"
+  }
+ },
  "combos": []
 }
