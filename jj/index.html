@@ -70,6 +70,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRButton } from "three/addons/webxr/VRButton.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const params = new URLSearchParams(location.search);
 // one page per bath (Tom, 2026-12-14: "websites for the other bathrooms too", one for each attic
@@ -77,10 +78,10 @@ const params = new URLSearchParams(location.search);
 // the same page and its model.glb. The room comes from ?room= or the folder. at, face: where you
 // start, in the room's own plan inches and degrees (0 = up the sheet, 90 = right)
 const ROOMS = {
-  primary: { title: "Primary bath", model: "primary-bath.glb", at: "258,161", face: 90 },
-  jj: { title: "Jack & Jill bath", at: "40,30", face: 90 },
-  "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0 },
-  "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0 },
+  primary: { title: "Primary bath", model: "primary-bath.glb", at: "258,161", face: 90, mid: "354,156" },
+  jj: { title: "Jack & Jill bath", at: "40,30", face: 90, mid: "46,32" },
+  "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0, mid: "36,45" },
+  "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0, mid: "36,45" },
 };                                         // (Orion Design's attic option 2 dropped: ours replaced it, Tom 12-14)
 const folder = location.pathname.replace(/\/[^/]*$/, "").split("/").pop();
 const ROOM = params.get("room") || (folder in ROOMS ? folder : "primary");
@@ -169,6 +170,17 @@ camera.position.set(0, 62.5 * IN, 0);   // eye height on the desktop: Amanda's (
 let yaw = 0, pitch = 0;
 function aim() { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
 
+let chrome = null;
+function chromeMat() {
+  if (!chrome) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    chrome = new THREE.MeshStandardMaterial({ color: 0xdcdee1, metalness: 1.0, roughness: 0.12, envMap: env });
+  }
+  return chrome;
+}
+
 new GLTFLoader().load(MODEL + VQ, (g) => {
   // a baked surface already holds its light, saved through Blender's own AgX view as the stills
   // are (primary_bath.py --bake): show it as is, unlit and not tone mapped again
@@ -180,6 +192,10 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
       // frosted window glass: a plain bright pane, not three.js's blurred see-through glass, which
       // smeared a halo around the tub filler in front of it (Tom, 12-14)
       o.material = new THREE.MeshBasicMaterial({ color: 0xc4c5c1, toneMapped: false });   // dimmer (Tom: too bright)
+    } else if (o.isMesh && o.material && o.material.name.startsWith("chrome")) {
+      // chrome isn't baked (a bake keeps only its pale base color, so it read as white: Tom, 12-14):
+      // polished metal reflecting a small room, made once and shared by every chrome part
+      o.material = chromeMat();
     }
   });
   scene.add(g.scene);
@@ -187,7 +203,10 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
   // becomes a flat mirror on the face toward the middle of the bath. Older models (mirrors baked
   // white into the atlas) have none, and nothing changes.
   g.scene.updateMatrixWorld(true);
-  const mid = new THREE.Vector3(354 * IN, 0, -156 * IN);
+  // each mirror faces the middle of its own room (one point for every room turned the attic wet
+  // room's shower-wall mirror into the wall, a black hole: 12-14)
+  const [midX, midY] = R.mid.split(",").map(Number);
+  const mid = new THREE.Vector3(midX * IN, 0, -midY * IN);
   const mirrors = [];
   g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
   // live reflections made the whole Quest 2 stutter (Tom, 12-12), so by default a mirror is plain
@@ -227,6 +246,7 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
       m.position.set(c.x, c.y, c.z + s * (size.z / 2 + 0.001));
     }
     o.visible = false;
+    o.userData.mirror = m;                 // a frame switch shows and hides it with its set
     scene.add(m);
   }
   // the shower door (and its pull, when the model has it as its own part) swing together on a
@@ -276,13 +296,13 @@ async function setupTints(root) {
   try { man = await (await fetch(base + "tints/tints.json", { cache: "no-cache" })).json(); } catch (e) { return; }   // older models have none
   if (man.combos) man.combos = man.combos.filter((c) => !Object.entries(GONE).some(([g, ks]) => ks.includes(c[g])));
   const box = document.getElementById("tints");
+  const find = (name) => {                 // the meshes of a Blender object, by its name as glTF keeps it
+    const n = THREE.PropertyBinding.sanitizeNodeName(name), out = [];
+    root.traverse((o) => { if (o.isMesh && (o.name === n || (o.parent && o.parent.name === n))) out.push(o); });
+    return out;
+  };
   for (const [g, t] of Object.entries(man)) {
-    if (g === "combos") continue;
-    const find = (name) => {
-      const n = name.replace(/ /g, "_"), out = [];
-      root.traverse((o) => { if (o.isMesh && (o.name === n || (o.parent && o.parent.name === n))) out.push(o); });
-      return out;
-    };
+    if (g === "combos" || g === "variants" || !t.mesh) continue;
     const meshes = find(t.mesh);
     if (!meshes.length) continue;
     // a tile option that is a whole other shower, not a color (the walls' 3x6 subway, Tom 12-12)
@@ -302,8 +322,22 @@ async function setupTints(root) {
     const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
     const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); },
                            t.options.map((o) => o.hex), t.options.map((o) => o.family && o.family.name));
-    tints[g] = { meshes, altMeshes, options: t.options, i, def: i, cache: {}, sel, base };
+    // parts of a swappable set in this color (the pony wall's painted panels), with images of their own
+    const extras = (t.extra || []).map((e) => ({ meshes: find(e.mesh), suffix: e.suffix }));
+    tints[g] = { meshes, altMeshes, extras, options: t.options, i, def: i, cache: {}, sel, base };
     setTint(g, i);               // the manifest's current color, so a default can change without a bake
+  }
+  // whole sets of parts, one shown at a time (Tom, 12-14: the cabinet frames, the pony wall's face);
+  // they sit in the same lists and menu as the colors
+  for (const [g, v] of Object.entries(man.variants || {})) {
+    const options = v.options.map((o) => ({ key: o.key, label: clean(o.label), meshes: o.show.flatMap(find) }))
+      .filter((o) => o.meshes.length);
+    if (options.length < 2) continue;
+    NAMES[g] = v.label;
+    const i = Math.max(0, options.findIndex((o) => o.key === v.current));
+    const sel = makeSelect(box, v.label, options.map((o) => o.label), (k) => setTint(g, k));
+    tints[g] = { variant: true, options, i, def: i, sel };
+    setTint(g, i);
   }
   // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
   if (man.combos && man.combos.length) {
@@ -439,22 +473,32 @@ function setTint(g, i) {
   const t = tints[g];
   t.i = i;
   labelTint(g);
+  if (t.variant) {                         // a set of parts: show the picked one (a mirror's plane with it)
+    t.options.forEach((o, k) => o.meshes.forEach((m) => {
+      if (m.userData.mirror) m.userData.mirror.visible = k === i; else m.visible = k === i;
+    }));
+    return;
+  }
   const opt = t.options[t.i], want = t.i;
   for (const m of t.meshes) m.visible = !opt.show;
   for (const m of t.altMeshes) m.visible = !!opt.show;
   if (opt.show) return;
-  const apply = (tex) => {
-    if (t.i !== want) return;                                 // clicked on past it meanwhile
-    for (const m of t.meshes) { m.material.map = tex; m.material.needsUpdate = true; }
+  const paint = (meshes, file) => {
+    const apply = (tex) => {
+      if (t.i !== want) return;                               // clicked on past it meanwhile
+      for (const m of meshes) { m.material.map = tex; m.material.needsUpdate = true; }
+    };
+    if (t.cache[file]) return apply(t.cache[file]);
+    texLoader.load(t.base + "tints/" + file + VQ, (tex) => {
+      tex.flipY = false;                                      // as glTF's own textures
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.cache[file] = tex;
+      apply(tex);
+    });
   };
-  if (t.cache[opt.file]) return apply(t.cache[opt.file]);
-  texLoader.load(t.base + "tints/" + opt.file + VQ, (tex) => {
-    tex.flipY = false;                                        // as glTF's own textures
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    t.cache[opt.file] = tex;
-    apply(tex);
-  });
+  paint(t.meshes, opt.file);
+  for (const e of t.extras || []) if (e.meshes.length) paint(e.meshes, opt.file.replace(/\.jpg$/, "~" + e.suffix + ".jpg"));
 }
 // the name of the new color, shown for a moment in front of you (in VR there's no page to read)
 const toastCanvas = document.createElement("canvas");
@@ -508,7 +552,7 @@ const optLabels = (g) => g === "combo" ? combos.list.map((c) => c.label) : tints
 const optIndex = (g) => g === "combo" ? combos.i : tints[g].i;
 function menuPick(g, k) {
   if (g === "combo") pickCombo(k);
-  else { setTint(g, k); clearCombo(); }
+  else { setTint(g, k); if (!tints[g].variant) clearCombo(); }
 }
 function menuStep(g, d) {
   const n = optLabels(g).length, i = optIndex(g);

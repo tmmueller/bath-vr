@@ -78,10 +78,10 @@ const params = new URLSearchParams(location.search);
 // the same page and its model.glb. The room comes from ?room= or the folder. at, face: where you
 // start, in the room's own plan inches and degrees (0 = up the sheet, 90 = right)
 const ROOMS = {
-  primary: { title: "Primary bath", model: "primary-bath.glb", at: "258,161", face: 90 },
-  jj: { title: "Jack & Jill bath", at: "40,30", face: 90 },
-  "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0 },
-  "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0 },
+  primary: { title: "Primary bath", model: "primary-bath.glb", at: "258,161", face: 90, mid: "354,156" },
+  jj: { title: "Jack & Jill bath", at: "40,30", face: 90, mid: "46,32" },
+  "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0, mid: "36,45" },
+  "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0, mid: "36,45" },
 };                                         // (Orion Design's attic option 2 dropped: ours replaced it, Tom 12-14)
 const folder = location.pathname.replace(/\/[^/]*$/, "").split("/").pop();
 const ROOM = params.get("room") || (folder in ROOMS ? folder : "primary");
@@ -203,7 +203,10 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
   // becomes a flat mirror on the face toward the middle of the bath. Older models (mirrors baked
   // white into the atlas) have none, and nothing changes.
   g.scene.updateMatrixWorld(true);
-  const mid = new THREE.Vector3(354 * IN, 0, -156 * IN);
+  // each mirror faces the middle of its own room (one point for every room turned the attic wet
+  // room's shower-wall mirror into the wall, a black hole: 12-14)
+  const [midX, midY] = R.mid.split(",").map(Number);
+  const mid = new THREE.Vector3(midX * IN, 0, -midY * IN);
   const mirrors = [];
   g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
   // live reflections made the whole Quest 2 stutter (Tom, 12-12), so by default a mirror is plain
