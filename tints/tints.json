@@ -466,6 +466,10 @@
    {
     "mesh": "tint walls pony wainscot",
     "suffix": "pony-wainscot"
+   },
+   {
+    "mesh": "tint walls wainscot elizabeth",
+    "suffix": "wainscot-elizabeth"
    }
   ]
  },
@@ -653,6 +657,32 @@
     }
    ],
    "current": "walnut"
+  },
+  "wainscot": {
+   "label": "Wainscot",
+   "options": [
+    {
+     "key": "today",
+     "label": "As designed",
+     "show": [
+      "wainscot today"
+     ]
+    },
+    {
+     "key": "elizabeth",
+     "label": "Elizabeth's: more panels, painted doors",
+     "show": [
+      "wainscot elizabeth",
+      "tint walls wainscot elizabeth",
+      "wainscot elizabeth mirror",
+      "wainscot elizabeth mirror.001"
+     ],
+     "hides": [
+      "frame"
+     ]
+    }
+   ],
+   "current": "today"
   }
  },
  "combos": [
