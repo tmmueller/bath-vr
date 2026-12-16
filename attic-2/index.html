@@ -13,6 +13,10 @@
   #info { position: absolute; top: 52px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
   #info:empty { display: none; }
   canvas { touch-action: none; }   /* the page doesn't scroll or zoom: fingers look and walk */
+  /* nothing to select or drag (Tom, 12-14: a trackpad drag picked up a selection, the browser started
+     its own drag, showed the no-entry cursor and the view stopped turning) */
+  body { user-select: none; -webkit-user-select: none; }
+  input, textarea, select { user-select: auto; -webkit-user-select: auto; }
   /* the instructions live behind a ? button (Tom, 12-12), and a button appears when a newer
      version is published */
   #top { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; }
@@ -330,7 +334,8 @@ async function setupTints(root) {
   // whole sets of parts, one shown at a time (Tom, 12-14: the cabinet frames, the pony wall's face);
   // they sit in the same lists and menu as the colors
   for (const [g, v] of Object.entries(man.variants || {})) {
-    const options = v.options.map((o) => ({ key: o.key, label: clean(o.label), meshes: o.show.flatMap(find) }))
+    const options = v.options.map((o) => ({ key: o.key, label: clean(o.label), meshes: o.show.flatMap(find),
+                                            hides: o.hides || [] }))
       .filter((o) => o.meshes.length);
     if (options.length < 2) continue;
     NAMES[g] = v.label;
@@ -432,6 +437,26 @@ function makeSelect(box, name, labels, onPick, hexes, groups) {
   box.appendChild(wrap);
   return sel;
 }
+// the groups of parts that the sets showing hide (Elizabeth's wainscot: frameless cabinets, so no
+// frame switch; Tom, 12-14)
+function hiddenGroups() {
+  const out = new Set();
+  for (const t of Object.values(tints)) if (t.variant) for (const h of t.options[t.i].hides) out.add(h);
+  return out;
+}
+// each set of parts: the picked one shows (a mirror's plane with it), unless its group is hidden,
+// when none does and its list goes away
+function showVariants() {
+  const off = hiddenGroups();
+  for (const [g, t] of Object.entries(tints)) {
+    if (!t.variant) continue;
+    t.options.forEach((o, k) => o.meshes.forEach((m) => {
+      const on = !off.has(g) && k === t.i;
+      if (m.userData.mirror) m.userData.mirror.visible = on; else m.visible = on;
+    }));
+    if (t.sel) t.sel.parentElement.style.display = off.has(g) ? "none" : "";
+  }
+}
 let combos = null;
 function clearCombo() {
   if (combos) { combos.i = -1; combos.sel.value = 0; combos.sel.swatch(); }
@@ -473,12 +498,7 @@ function setTint(g, i) {
   const t = tints[g];
   t.i = i;
   labelTint(g);
-  if (t.variant) {                         // a set of parts: show the picked one (a mirror's plane with it)
-    t.options.forEach((o, k) => o.meshes.forEach((m) => {
-      if (m.userData.mirror) m.userData.mirror.visible = k === i; else m.visible = k === i;
-    }));
-    return;
-  }
+  if (t.variant) return showVariants();
   const opt = t.options[t.i], want = t.i;
   for (const m of t.meshes) m.visible = !opt.show;
   for (const m of t.altMeshes) m.visible = !!opt.show;
@@ -547,7 +567,7 @@ cursor.renderOrder = 1002; cursor.raycast = () => {}; cursor.visible = false;
 menu.add(cursor);
 let menuList = null;                      // the row whose whole list is showing, or null
 let menuHits = [];                        // [x0, y0, x1, y1, action] in canvas pixels
-const menuRows = () => (combos ? ["combo"] : []).concat(Object.keys(tints));
+const menuRows = () => (combos ? ["combo"] : []).concat(Object.keys(tints).filter((g) => !hiddenGroups().has(g)));
 const optLabels = (g) => g === "combo" ? combos.list.map((c) => c.label) : tints[g].options.map((o) => o.label);
 const optIndex = (g) => g === "combo" ? combos.i : tints[g].i;
 function menuPick(g, k) {
@@ -654,7 +674,9 @@ const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a
 const middle = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 // double-click or double-tap a spot to stand there (Tom, 12-13)
 let tapAt = null, lastTap = null, twoFingers = false;
+addEventListener("dragstart", (e) => e.preventDefault());       // never the browser's own drag
 addEventListener("pointerdown", (e) => {
+  if (e.target instanceof HTMLCanvasElement) getSelection()?.removeAllRanges();
   drag = [e.clientX, e.clientY];
   tapAt = [e.clientX, e.clientY, performance.now()];
   if (touches.size === 0) twoFingers = false;

@@ -468,6 +468,10 @@
     "suffix": "pony-wainscot"
    },
    {
+    "mesh": "tint walls wainscot today",
+    "suffix": "wainscot-today"
+   },
+   {
     "mesh": "tint walls wainscot elizabeth",
     "suffix": "wainscot-elizabeth"
    }
@@ -531,7 +535,21 @@
     "hex": "#b08448"
    }
   ],
-  "current": "white"
+  "current": "white",
+  "extra": [
+   {
+    "mesh": "tint plates pony walnut ghost",
+    "suffix": "pony-walnut"
+   },
+   {
+    "mesh": "tint plates pony wainscot",
+    "suffix": "pony-wainscot"
+   },
+   {
+    "mesh": "tint plates pony subway ghost",
+    "suffix": "pony-subway"
+   }
+  ]
  },
  "paddles": {
   "mesh": "tint paddles",
@@ -585,7 +603,21 @@
     "hex": "#a82024"
    }
   ],
-  "current": "white"
+  "current": "white",
+  "extra": [
+   {
+    "mesh": "tint paddles pony walnut ghost",
+    "suffix": "pony-walnut"
+   },
+   {
+    "mesh": "tint paddles pony wainscot",
+    "suffix": "pony-wainscot"
+   },
+   {
+    "mesh": "tint paddles pony subway ghost",
+    "suffix": "pony-subway"
+   }
+  ]
  },
  "variants": {
   "frame": {
@@ -637,22 +669,28 @@
      "key": "walnut",
      "label": "Walnut",
      "show": [
-      "pony walnut"
+      "pony walnut",
+      "tint plates pony walnut ghost",
+      "tint paddles pony walnut ghost"
      ]
     },
     {
      "key": "wainscot",
-     "label": "Painted panels, like the walls",
+     "label": "Painted panels; the entry switches on it",
      "show": [
       "pony wainscot",
-      "tint walls pony wainscot"
+      "tint walls pony wainscot",
+      "tint plates pony wainscot",
+      "tint paddles pony wainscot"
      ]
     },
     {
      "key": "subway",
      "label": "White 3x6 subway, like the walls above",
      "show": [
-      "pony subway"
+      "pony subway",
+      "tint plates pony subway ghost",
+      "tint paddles pony subway ghost"
      ]
     }
    ],
@@ -665,7 +703,8 @@
      "key": "today",
      "label": "As designed",
      "show": [
-      "wainscot today"
+      "wainscot today",
+      "tint walls wainscot today"
      ]
     },
     {
