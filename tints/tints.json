@@ -539,7 +539,7 @@
   "extra": [
    {
     "mesh": "tint plates pony walnut ghost",
-    "suffix": "pony-walnut"
+    "suffix": "pony-walnut-ghost"
    },
    {
     "mesh": "tint plates pony wainscot",
@@ -547,7 +547,7 @@
    },
    {
     "mesh": "tint plates pony subway ghost",
-    "suffix": "pony-subway"
+    "suffix": "pony-subway-ghost"
    }
   ]
  },
@@ -607,7 +607,7 @@
   "extra": [
    {
     "mesh": "tint paddles pony walnut ghost",
-    "suffix": "pony-walnut"
+    "suffix": "pony-walnut-ghost"
    },
    {
     "mesh": "tint paddles pony wainscot",
@@ -615,7 +615,7 @@
    },
    {
     "mesh": "tint paddles pony subway ghost",
-    "suffix": "pony-subway"
+    "suffix": "pony-subway-ghost"
    }
   ]
  },
