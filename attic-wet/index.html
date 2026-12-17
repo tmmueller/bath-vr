@@ -198,7 +198,17 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
     } else if (o.isMesh && o.material && o.material.name.startsWith("frosted")) {
       // frosted window glass: a plain bright pane, not three.js's blurred see-through glass, which
       // smeared a halo around the tub filler in front of it (Tom, 12-14)
-      o.material = new THREE.MeshBasicMaterial({ color: 0xc4c5c1, toneMapped: false });   // dimmer (Tom: too bright)
+      // dimmer (Tom: too bright), and lighter toward the top with a cool cast, as daylight through
+      // frosted glass (Tom, 12-17: a flat pane looked like "a glowing portal to heaven")
+      const pos = o.geometry.attributes.position, bb = new THREE.Box3().setFromBufferAttribute(pos);
+      const top = new THREE.Color(0xc2c7cc), bottom = new THREE.Color(0x9a9ea2), cols = [];
+      for (let i = 0; i < pos.count; i++) {
+        const t = (pos.getY(i) - bb.min.y) / Math.max(1e-6, bb.max.y - bb.min.y);
+        const c = bottom.clone().lerp(top, t);
+        cols.push(c.r, c.g, c.b);
+      }
+      o.geometry.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+      o.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     } else if (o.isMesh && o.material && o.material.name.startsWith("chrome")) {
       // chrome isn't baked (a bake keeps only its pale base color, so it read as white: Tom, 12-14):
       // polished metal reflecting a small room, made once and shared by every chrome part
