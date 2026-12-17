@@ -235,6 +235,12 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
     silver = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   }
   for (const o of mirrors) {
+    // only a flat box (a wall mirror) becomes a plane: a round makeup mirror on an arm became a big
+    // square of silver as wide as its bounding box (Tom, 12-17), so anything else keeps its own shape
+    if (o.geometry.attributes.position.count > 36) {
+      if (silver) o.material = silver;
+      continue;
+    }
     const bb = new THREE.Box3().setFromObject(o), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const thinX = size.x < size.z;
     const w = thinX ? size.z : size.x, h = size.y;
