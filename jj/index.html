@@ -86,6 +86,9 @@ const ROOMS = {
   jj: { title: "Jack & Jill bath", at: "40,30", face: 90, mid: "46,32" },
   "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0, mid: "36,45" },
   "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0, mid: "36,45" },
+  // the wet room mirrored, with the furred ceiling and end walls (--support endwall --flip; Tom
+  // 12-17: "build this as another 3D option"); the room's plan is the same, so the same start
+  "attic-wet-mirrored": { title: "Attic bath, wet room mirrored", at: "30,14", face: 0, mid: "36,45" },
 };                                         // (Orion Design's attic option 2 dropped: ours replaced it, Tom 12-14)
 const folder = location.pathname.replace(/\/[^/]*$/, "").split("/").pop();
 const ROOM = params.get("room") || (folder in ROOMS ? folder : "primary");

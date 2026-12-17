@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Primary bath (VR)</title>
+<!-- Tom, 2026-12-11: view the primary bath's GLB on a desktop (drag to look, WASD to walk) or,
+     served over HTTPS, in the Quest 2's browser (Enter VR). Model: primary-bath.glb beside this
+     page, exported by scripts/render/primary_bath.py --export-glb. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 14px sans-serif; }
+  #info { position: absolute; top: 52px; left: 8px; color: #ddd; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  #info:empty { display: none; }
+  canvas { touch-action: none; }   /* the page doesn't scroll or zoom: fingers look and walk */
+  /* nothing to select or drag (Tom, 12-14: a trackpad drag picked up a selection, the browser started
+     its own drag, showed the no-entry cursor and the view stopped turning) */
+  body { user-select: none; -webkit-user-select: none; }
+  input, textarea, select { user-select: auto; -webkit-user-select: auto; }
+  /* the instructions live behind a ? button (Tom, 12-12), and a button appears when a newer
+     version is published */
+  #top { position: absolute; top: 8px; left: 8px; display: flex; gap: 8px; }
+  #top button { font: bold 16px sans-serif; color: #eee; background: rgba(0,0,0,.6); border: 1px solid #888;
+                border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #rooms { font: 14px sans-serif; color: #eee; background: rgba(0,0,0,.6); border: 1px solid #888;
+           border-radius: 6px; padding: 6px 8px; }
+  #fresh { display: none; background: #2a6 !important; border-color: #4c8 !important; }
+  #help { max-width: 520px; font: 15px/1.45 sans-serif; border-radius: 8px; border: 0; padding: 18px 22px; }
+  #help::backdrop { background: rgba(0,0,0,.5); }
+  #help ul { padding-left: 20px; }
+  #help button { font: 14px sans-serif; padding: 6px 14px; }
+  #colors { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #tints { display: flex; flex-direction: column; gap: 6px; }
+  #colors.shut #tints { display: none; }   /* the panel folds away to its button (Tom, 12-12) */
+  #colorsBtn { font: bold 14px sans-serif; color: #eee; background: rgba(0,0,0,.6); border: 1px solid #888;
+               border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #tints label { font: 14px sans-serif; color: #eee; background: rgba(0,0,0,.6); padding: 6px 10px;
+                 border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #tints select { font: 14px sans-serif; padding: 4px 6px; border-radius: 4px; max-width: 280px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="info">Loading the model...</div>
+<div id="top">
+  <button id="helpBtn" title="How to move around">?</button>
+  <button id="fresh">Refresh for the new version</button>
+  <select id="rooms" title="Another bath"></select>
+</div>
+<dialog id="help">
+  <h3 style="margin-top:0">Getting around</h3>
+  <ul>
+    <li>Drag to look around. Double-click a spot on the floor (double-tap on a phone) to stand there.</li>
+    <li>W A S D, the arrow keys or the mouse wheel walk. The left and right arrows turn; tilting the wheel steps sideways.</li>
+    <li>On a phone: drag one finger to look. Drag two fingers to walk the way they move (up is forward); spreading them also walks forward, pinching back.</li>
+    <li class="doorhelp">O opens the shower door.</li>
+    <li>The lists at the top right change the colors, or pick a whole combination. M opens the same choices as the headset's menu.</li>
+  </ul>
+  <h3>In VR (Quest)</h3>
+  <ul>
+    <li>The left stick walks; the right stick turns. Point the right controller at the floor and pull its trigger to stand there.</li>
+    <li class="doorhelp">A opens the shower door.</li>
+    <li>Hold B to leave VR.</li>
+    <li>X on the left controller opens the color menu. Point the right controller and pull its trigger to pick: the arrows step through a row, its name opens the whole list. X again closes it.</li>
+  </ul>
+  <form method="dialog" style="text-align:right"><button>Close</button></form>
+</dialog>
+<div id="colors"><button id="colorsBtn">Colors &#9662;</button><div id="tints"></div></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRButton } from "three/addons/webxr/VRButton.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const params = new URLSearchParams(location.search);
+// one page per bath (Tom, 2026-12-14: "websites for the other bathrooms too", one for each attic
+// version): the primary at the site's top, the others each in a folder of its own named here, with
+// the same page and its model.glb. The room comes from ?room= or the folder. at, face: where you
+// start, in the room's own plan inches and degrees (0 = up the sheet, 90 = right)
+const ROOMS = {
+  primary: { title: "Primary bath", model: "primary-bath.glb", at: "258,161", face: 90, mid: "354,156" },
+  jj: { title: "Jack & Jill bath", at: "40,30", face: 90, mid: "46,32" },
+  "attic-2": { title: "Attic bath, option 2", at: "30,14", face: 0, mid: "36,45" },
+  "attic-wet": { title: "Attic bath, wet room", at: "30,14", face: 0, mid: "36,45" },
+  // the wet room mirrored, with the furred ceiling and end walls (--support endwall --flip; Tom
+  // 12-17: "build this as another 3D option"); the room's plan is the same, so the same start
+  "attic-wet-mirrored": { title: "Attic bath, wet room mirrored", at: "30,14", face: 0, mid: "36,45" },
+};                                         // (Orion Design's attic option 2 dropped: ours replaced it, Tom 12-14)
+const folder = location.pathname.replace(/\/[^/]*$/, "").split("/").pop();
+const ROOM = params.get("room") || (folder in ROOMS ? folder : "primary");
+const R = ROOMS[ROOM] || ROOMS.primary;
+document.title = R.title + " (VR)";
+const MODEL = params.get("model") || R.model || "model.glb";
+{                                          // the other baths, one list (links between the pages)
+  const up = ROOM === "primary" && !(folder in ROOMS) ? "" : "../";
+  const sel = document.getElementById("rooms");
+  for (const [k, r] of Object.entries(ROOMS)) {
+    const o = document.createElement("option");
+    o.value = k === "primary" ? up || "./" : up + k + "/";
+    o.textContent = r.title;
+    o.selected = k === ROOM;
+    sel.appendChild(o);
+    // a bath not published yet drops out of the list
+    if (k !== ROOM) fetch(o.value + "version.json", { method: "HEAD", cache: "no-store" })
+      .then((r) => { if (!r.ok) o.remove(); }, () => o.remove());
+  }
+  sel.onchange = () => { location.href = sel.value; };
+}
+const IN = 0.0254;
+// what's published: version.json beside the page, rewritten at every publish. The model and the
+// color images load with it on the end, so a new version is never served from the cache; and the
+// page checks every minute (and whenever it comes back into view) and offers a refresh (Tom, 12-12)
+const MBASE = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
+async function published() {
+  try { return (await (await fetch(MBASE + "version.json", { cache: "no-store" })).json()).version; }
+  catch (e) { return null; }
+}
+const VER = await published();
+const VQ = VER ? "?v=" + encodeURIComponent(VER) : "";
+const fresh = document.getElementById("fresh");
+async function checkVersion() {
+  const v = await published();
+  if (VER && v && v !== VER) fresh.style.display = "block";
+}
+setInterval(checkVersion, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+fresh.onclick = () => location.reload();
+const help = document.getElementById("help");
+document.getElementById("helpBtn").onclick = () => help.showModal();
+for (const el of [document.getElementById("top"), help]) {
+  el.addEventListener("pointerdown", (e) => e.stopPropagation());   // not the start of a drag
+  el.addEventListener("keydown", (e) => e.stopPropagation());       // keys don't walk
+}
+// the color lists fold away behind their button (Tom, 12-12); remembered between visits, and folded
+// at first on a narrow screen
+const colors = document.getElementById("colors"), colorsBtn = document.getElementById("colorsBtn");
+function foldColors(shut) {
+  colors.classList.toggle("shut", shut);
+  colorsBtn.innerHTML = "Colors " + (shut ? "&#9656;" : "&#9662;");
+  try { localStorage.setItem("colorsShut", shut ? "1" : "0"); } catch (e) {}
+}
+let savedShut = null;
+try { savedShut = localStorage.getItem("colorsShut"); } catch (e) {}
+foldColors(savedShut === null ? innerWidth < 600 : savedShut === "1");
+colorsBtn.onclick = () => foldColors(!colors.classList.contains("shut"));
+colors.addEventListener("pointerdown", (e) => e.stopPropagation());   // not the start of a drag
+colors.addEventListener("keydown", (e) => e.stopPropagation());
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;          // Blender renders use AgX
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+// no baked lighting yet: soft light from all sides plus one from the ceiling
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.6));
+const sun = new THREE.DirectionalLight(0xfff2e0, 1.2);
+sun.position.set(2, 6, 1);
+scene.add(sun);
+
+// the camera rides on a rig, so walking moves the rig and the headset keeps its own height
+const rig = new THREE.Group();
+scene.add(rig);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.02, 100);
+rig.add(camera);
+camera.position.set(0, 62.5 * IN, 0);   // eye height on the desktop: Amanda's (5'7"; Tom, 12-13); the headset sets its own
+
+let yaw = 0, pitch = 0;
+function aim() { camera.rotation.set(pitch, yaw, 0, "YXZ"); }
+
+let chrome = null;
+function chromeMat() {
+  if (!chrome) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    chrome = new THREE.MeshStandardMaterial({ color: 0xdcdee1, metalness: 1.0, roughness: 0.12, envMap: env });
+  }
+  return chrome;
+}
+
+new GLTFLoader().load(MODEL + VQ, (g) => {
+  // a baked surface already holds its light, saved through Blender's own AgX view as the stills
+  // are (primary_bath.py --bake): show it as is, unlit and not tone mapped again
+  g.scene.traverse((o) => {
+    if (o.isMesh && o.material && o.material.name.startsWith("baked")) {
+      o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false });
+      if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    } else if (o.isMesh && o.material && o.material.name.startsWith("frosted")) {
+      // frosted window glass: a plain bright pane, not three.js's blurred see-through glass, which
+      // smeared a halo around the tub filler in front of it (Tom, 12-14)
+      o.material = new THREE.MeshBasicMaterial({ color: 0xc4c5c1, toneMapped: false });   // dimmer (Tom: too bright)
+    } else if (o.isMesh && o.material && o.material.name.startsWith("chrome")) {
+      // chrome isn't baked (a bake keeps only its pale base color, so it read as white: Tom, 12-14):
+      // polished metal reflecting a small room, made once and shared by every chrome part
+      o.material = chromeMat();
+    }
+  });
+  scene.add(g.scene);
+  // mirrors reflect, live, in silver (Tom, 12-12). The bake leaves each mirror its own part; here it
+  // becomes a flat mirror on the face toward the middle of the bath. Older models (mirrors baked
+  // white into the atlas) have none, and nothing changes.
+  g.scene.updateMatrixWorld(true);
+  // each mirror faces the middle of its own room (one point for every room turned the attic wet
+  // room's shower-wall mirror into the wall, a black hole: 12-14)
+  const [midX, midY] = R.mid.split(",").map(Number);
+  const mid = new THREE.Vector3(midX * IN, 0, -midY * IN);
+  const mirrors = [];
+  g.scene.traverse((o) => { if (o.isMesh && o.material && o.material.name.startsWith("mirror")) mirrors.push(o); });
+  // live reflections made the whole Quest 2 stutter (Tom, 12-12), so by default a mirror is plain
+  // silver; ?mirrors=1 turns the live ones on (fine on a desktop)
+  const live = params.get("mirrors") === "1";
+  let silver = null;
+  if (!live) {
+    // a cool gray with a soft diagonal sheen, so it reads as glass rather than a white panel
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 256;
+    const cx = cv.getContext("2d");
+    const gr = cx.createLinearGradient(0, 0, 256, 256);
+    gr.addColorStop(0, "#8e959c"); gr.addColorStop(0.42, "#adb4ba"); gr.addColorStop(0.5, "#c4cad0");
+    gr.addColorStop(0.58, "#a7aeb4"); gr.addColorStop(1, "#737b82");
+    cx.fillStyle = gr;
+    cx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    silver = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  }
+  for (const o of mirrors) {
+    const bb = new THREE.Box3().setFromObject(o), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const thinX = size.x < size.z;
+    const w = thinX ? size.z : size.x, h = size.y;
+    const ppm = 900;                                    // reflection texels per meter
+    const m = live ? new Reflector(new THREE.PlaneGeometry(w, h), {
+      textureWidth: Math.min(2048, Math.round(w * ppm)), textureHeight: Math.min(2048, Math.round(h * ppm)),
+      color: 0xb8bcc0, clipBias: 0.003 })                 // a slightly cool silver, a touch darker than white
+      : new THREE.Mesh(new THREE.PlaneGeometry(w, h), silver);
+    if (thinX) {
+      const s = Math.sign(mid.x - c.x) || 1;
+      m.rotation.y = s * Math.PI / 2;
+      m.position.set(c.x + s * (size.x / 2 + 0.001), c.y, c.z);
+    } else {
+      const s = Math.sign(mid.z - c.z) || 1;
+      m.rotation.y = s > 0 ? 0 : Math.PI;
+      m.position.set(c.x, c.y, c.z + s * (size.z / 2 + 0.001));
+    }
+    o.visible = false;
+    o.userData.mirror = m;                 // a frame switch shows and hides it with its set
+    scene.add(m);
+  }
+  // the shower door (and its pull, when the model has it as its own part) swing together on a
+  // pivot at the door's hinge edge, its high-x end (Tom, 12-12)
+  g.scene.updateMatrixWorld(true);
+  const sd = g.scene.getObjectByName("shower_door");   // three.js turns spaces into underscores
+  if (sd) {
+    const bb = new THREE.Box3().setFromObject(sd);
+    doorPivot = new THREE.Group();
+    doorPivot.position.set(bb.max.x, 0, (bb.min.z + bb.max.z) / 2);
+    scene.add(doorPivot);
+    doorPivot.updateMatrixWorld(true);
+    doorPivot.attach(sd);
+    const pull = g.scene.getObjectByName("door_pull");
+    if (pull) {
+      pull.material = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0 });
+      doorPivot.attach(pull);
+    }
+    // and you can walk through it, open or shut (Tom, 12-12)
+    doorPivot.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+  }
+  // start where ?at=x,y (plan inches) says, facing ?face= degrees on the plan (0 = up the sheet,
+  // 90 = right, 180 = down, toward the windows); by default in the alcove, facing into the bath
+  // (Tom, 12-12)
+  const at = (params.get("at") || R.at).split(",").map(Number);
+  const face = Number(params.get("face") || R.face);
+  rig.position.set(at[0] * IN, 0, -at[1] * IN);       // Blender (x, y, z) is glTF (x, z, -y)
+  yaw = -face * Math.PI / 180;
+  pitch = Number(params.get("pitch") || 0) * Math.PI / 180;     // ?pitch= degrees, up is positive
+  if (params.get("eye")) camera.position.y = Number(params.get("eye")) * IN;   // ?eye= inches
+  aim();
+  document.getElementById("info").textContent = "";
+  // the help's shower-door lines only where there is one; the color lists only where there are colors
+  if (!doorPivot) for (const el of document.querySelectorAll(".doorhelp")) el.remove();
+  setupTints(g.scene).then(() => { if (!document.getElementById("tints").children.length) colors.style.display = "none"; });
+}, undefined, (e) => { document.getElementById("info").textContent = "Couldn't load " + MODEL + ": " + e; });
+
+// colors (Tom, 12-12): the tile, the tub and the walls each cycle through colors. The bake saved an
+// image of each surface in every color (tints/, listed in tints/tints.json), lit by a room baked
+// with those surfaces gray, so a color never tints its neighbors; a switch swaps the image
+const tints = {};                          // group -> {meshes, options, i, cache}
+const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls", plates: "Switch plates", paddles: "Switch paddles" };
+const texLoader = new THREE.TextureLoader();
+async function setupTints(root) {
+  const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
+  let man;
+  try { man = await (await fetch(base + "tints/tints.json", { cache: "no-cache" })).json(); } catch (e) { return; }   // older models have none
+  if (man.combos) man.combos = man.combos.filter((c) => !Object.entries(GONE).some(([g, ks]) => ks.includes(c[g])));
+  const box = document.getElementById("tints");
+  const find = (name) => {                 // the meshes of a Blender object, by its name as glTF keeps it
+    const n = THREE.PropertyBinding.sanitizeNodeName(name), out = [];
+    root.traverse((o) => { if (o.isMesh && (o.name === n || (o.parent && o.parent.name === n))) out.push(o); });
+    return out;
+  };
+  for (const [g, t] of Object.entries(man)) {
+    if (g === "combos" || g === "variants" || !t.mesh) continue;
+    const meshes = find(t.mesh);
+    if (!meshes.length) continue;
+    // a tile option that is a whole other shower, not a color (the walls' 3x6 subway, Tom 12-12)
+    const altMeshes = t.alt ? find(t.alt) : [];
+    for (const m of altMeshes) m.visible = false;
+    if (!altMeshes.length) t.options = t.options.filter((o) => !o.show);
+    for (const o of t.options) o.label = clean(o.label);
+    // near-duplicates left out, the default and every combination's colors always kept (DROP), and
+    // the rest grouped by color family, light to dark (Tom, 12-13)
+    const used = new Set([t.current].concat((man.combos || []).map((c) => c[g])));
+    t.options = t.options.filter((o) => !(GONE[g] || []).includes(o.key)
+                                        && (used.has(o.key) || !(DROP[g] || []).includes(o.key)));
+    if (t.options.every((o) => o.hex)) {
+      for (const o of t.options) o.family = family(o.hex);
+      t.options.sort((a, b) => a.family.rank - b.family.rank || b.family.l - a.family.l);
+    }
+    const i = Math.max(0, t.options.findIndex((o) => o.key === t.current));
+    const sel = makeSelect(box, NAMES[g], t.options.map((o) => o.label), (k) => { setTint(g, k); clearCombo(); },
+                           t.options.map((o) => o.hex), t.options.map((o) => o.family && o.family.name));
+    // parts of a swappable set in this color (the pony wall's painted panels), with images of their own
+    const extras = (t.extra || []).map((e) => ({ meshes: find(e.mesh), suffix: e.suffix }));
+    tints[g] = { meshes, altMeshes, extras, options: t.options, i, def: i, cache: {}, sel, base };
+    setTint(g, i);               // the manifest's current color, so a default can change without a bake
+  }
+  // whole sets of parts, one shown at a time (Tom, 12-14: the cabinet frames, the pony wall's face);
+  // they sit in the same lists and menu as the colors
+  for (const [g, v] of Object.entries(man.variants || {})) {
+    const options = v.options.map((o) => ({ key: o.key, label: clean(o.label), meshes: o.show.flatMap(find),
+                                            hides: o.hides || [] }))
+      .filter((o) => o.meshes.length);
+    if (options.length < 2) continue;
+    NAMES[g] = v.label;
+    const i = Math.max(0, options.findIndex((o) => o.key === v.current));
+    const sel = makeSelect(box, v.label, options.map((o) => o.label), (k) => setTint(g, k));
+    tints[g] = { variant: true, options, i, def: i, sel };
+    setTint(g, i);
+  }
+  // and one list of whole combinations, tile, tub and walls together (Tom, 12-12)
+  if (man.combos && man.combos.length) {
+    for (const c of man.combos) c.label = clean(c.label);
+    const sel = makeSelect(box, "Combination", ["(choose one)"].concat(man.combos.map((c) => c.label)),
+                           (k) => { if (k > 0) pickCombo(k - 1); },
+                           [null].concat(man.combos.map(comboHex)));
+    box.insertBefore(sel.parentNode, box.firstChild);
+    combos = { list: man.combos, i: -1, sel };
+  }
+}
+// colors left out of the lists as near-duplicates of another (Tom, 12-13: keep the tile's colors and
+// named ones like Quixotic Plum). Tub: the generic navy and slate (Naval, Polo Blue and the Slate
+// Blue tile are close), black red (Rookwood Red), and each tile color's matte where its gloss is
+// nearly the same; tub and walls: Naval (Polo Blue), Newburyport and Stiffkey Blue (Van Deusen
+// Blue), Peppercorn (between Iron Ore and Kendall Charcoal); walls: the deeper gray-blue (Van
+// Deusen Blue) and cream (Edgecomb Gray). The bake still makes them; only the lists drop them
+const DROP = {
+  tub: ["navy", "slate", "black-red", "tile-king-tide-matte", "tile-caspian-sea-matte", "tile-carmine-matte",
+        "tile-red-iron-matte", "naval", "newburyport-blue", "stiffkey-blue", "peppercorn"],
+  walls: ["naval", "newburyport-blue", "stiffkey-blue", "peppercorn", "gray-blue-deep", "cream"],
+};
+// and colors that are out altogether, with any combination using them (Tom, 12-13: no Azul, for
+// anything)
+const GONE = { tile: ["azul-matte"], tub: ["tile-azul-matte"] };
+// a color's family, for grouping the lists: whites and tans, grays and blacks, greens, blues,
+// purples, reds; l its lightness
+function family(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, ch = mx - mn;
+  let h = 0;
+  if (ch > 0) h = mx === r ? ((g - b) / ch + 6) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4;
+  h *= 60;
+  const f = (rank, name) => ({ rank, name, l });
+  if (ch < 0.04) return f(1, "Grays and blacks");
+  if (h >= 30 && h < 75) return f(0, "Whites and tans");
+  if (h >= 75 && h < 170) return f(2, "Greens");
+  if (h >= 170 && h < 250) return f(3, "Blues");
+  if (h >= 250 && h < 330) return f(4, "Purples");
+  return f(5, "Reds");
+}
+// names without their parentheticals, paint codes and notes (Tom, 12-13)
+function clean(s) {
+  return s.replace(/\s*\([^)]*\)/g, "").replace(/, the office\?$/, "").trim();
+}
+// a combination's three colors: tile, tub, walls
+function comboHex(c) {
+  return ["tile", "tub", "walls"].map((g) => tints[g] && (tints[g].options.find((o) => o.key === c[g]) || {}).hex);
+}
+// a color sample: one color, or a combination's three side by side (Tom, 12-13). Models baked before
+// 12-13 carry no colors, and show none
+function paintSwatch(el, h) {
+  el.innerHTML = "";
+  const hs = (Array.isArray(h) ? h : [h]).filter(Boolean);
+  el.style.display = hs.length ? "inline-flex" : "none";
+  for (const x of hs) {
+    const d = document.createElement("span");
+    d.style.cssText = "width:" + (hs.length > 1 ? 8 : 20) + "px;height:20px;background:" + x;
+    el.appendChild(d);
+  }
+}
+// readable text on a color: black on light, white on dark
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16), y = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return y > 140 ? "#000" : "#fff";
+}
+// on the web page each is a dropdown (Tom, 12-12), each color shown beside it and behind its name in
+// the list (12-13); on the Quest, the color menu below
+function makeSelect(box, name, labels, onPick, hexes, groups) {
+  const wrap = document.createElement("label");
+  wrap.textContent = name + " ";
+  const sw = document.createElement("span");
+  sw.style.cssText = "border:1px solid #888;border-radius:3px;overflow:hidden;margin-left:auto";
+  const sel = document.createElement("select");
+  let og = null;
+  labels.forEach((l, k) => {
+    const o = document.createElement("option"); o.value = k; o.textContent = l;
+    const h = hexes && hexes[k];
+    if (typeof h === "string") { o.style.background = h; o.style.color = inkOn(h); }
+    const gname = groups && groups[k];                    // each color family under its heading
+    if (gname && (!og || og.label !== gname)) { og = document.createElement("optgroup"); og.label = gname; sel.appendChild(og); }
+    (gname ? og : sel).appendChild(o);
+  });
+  sel.swatch = () => paintSwatch(sw, hexes && hexes[+sel.value]);
+  sel.onpointerdown = (e) => e.stopPropagation();          // not the start of a drag
+  sel.onkeydown = (e) => e.stopPropagation();              // arrow keys choose, not walk
+  sel.onchange = () => { onPick(+sel.value); sel.swatch(); sel.blur(); };
+  wrap.appendChild(sw);
+  wrap.appendChild(sel);
+  sel.swatch();
+  wrap.onpointerdown = (e) => e.stopPropagation();
+  box.appendChild(wrap);
+  return sel;
+}
+// the groups of parts that the sets showing hide (Elizabeth's wainscot: frameless cabinets, so no
+// frame switch; Tom, 12-14)
+function hiddenGroups() {
+  const out = new Set();
+  for (const t of Object.values(tints)) if (t.variant) for (const h of t.options[t.i].hides) out.add(h);
+  return out;
+}
+// each set of parts: the picked one shows (a mirror's plane with it), unless its group is hidden,
+// when none does and its list goes away
+function showVariants() {
+  const off = hiddenGroups();
+  for (const [g, t] of Object.entries(tints)) {
+    if (!t.variant) continue;
+    t.options.forEach((o, k) => o.meshes.forEach((m) => {
+      const on = !off.has(g) && k === t.i;
+      if (m.userData.mirror) m.userData.mirror.visible = on; else m.visible = on;
+    }));
+    if (t.sel) t.sel.parentElement.style.display = off.has(g) ? "none" : "";
+  }
+}
+let combos = null;
+function clearCombo() {
+  if (combos) { combos.i = -1; combos.sel.value = 0; combos.sel.swatch(); }
+}
+function pickCombo(i) {
+  combos.i = i;
+  const c = combos.list[i];
+  for (const g of ["tile", "tub", "walls"]) {
+    const t = tints[g];
+    if (!t || !c[g]) continue;
+    const k = t.options.findIndex((o) => o.key === c[g]);
+    if (k >= 0) setTint(g, k);
+  }
+  combos.sel.value = i + 1;
+  combos.sel.swatch();
+  showToast(c.label);
+}
+function cycleCombo() {
+  if (combos) pickCombo((combos.i + 1) % combos.list.length);
+}
+function resetTints() {                  // back to the colors the page opened with
+  for (const g of Object.keys(tints)) setTint(g, tints[g].def);
+  clearCombo();
+  showToast("Default colors");
+}
+window.resetTints = resetTints;   // for checking
+function labelTint(g) {
+  const t = tints[g];
+  t.sel.value = t.i;
+  t.sel.swatch();
+}
+function cycleTint(g) {
+  const t = tints[g];
+  if (!t) return;
+  setTint(g, (t.i + 1) % t.options.length); clearCombo();
+  showToast(NAMES[g] + ": " + t.options[t.i].label);
+}
+function setTint(g, i) {
+  const t = tints[g];
+  t.i = i;
+  labelTint(g);
+  if (t.variant) return showVariants();
+  const opt = t.options[t.i], want = t.i;
+  for (const m of t.meshes) m.visible = !opt.show;
+  for (const m of t.altMeshes) m.visible = !!opt.show;
+  if (opt.show) return;
+  const paint = (meshes, file) => {
+    const apply = (tex) => {
+      if (t.i !== want) return;                               // clicked on past it meanwhile
+      for (const m of meshes) { m.material.map = tex; m.material.needsUpdate = true; }
+    };
+    if (t.cache[file]) return apply(t.cache[file]);
+    texLoader.load(t.base + "tints/" + file + VQ, (tex) => {
+      tex.flipY = false;                                      // as glTF's own textures
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.cache[file] = tex;
+      apply(tex);
+    });
+  };
+  paint(t.meshes, opt.file);
+  for (const e of t.extras || []) if (e.meshes.length) paint(e.meshes, opt.file.replace(/\.jpg$/, "~" + e.suffix + ".jpg"));
+}
+// the name of the new color, shown for a moment in front of you (in VR there's no page to read)
+const toastCanvas = document.createElement("canvas");
+toastCanvas.width = 512; toastCanvas.height = 96;
+const toastTex = new THREE.CanvasTexture(toastCanvas);
+toastTex.colorSpace = THREE.SRGBColorSpace;
+const toast = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.075),
+  new THREE.MeshBasicMaterial({ map: toastTex, transparent: true, depthTest: false, toneMapped: false }));
+toast.position.set(0, -0.12, -0.6);
+toast.renderOrder = 1000;
+toast.raycast = () => {};
+toast.visible = false;
+camera.add(toast);
+let toastLeft = 0;
+function showToast(text) {
+  if (menu.visible) return;                          // the open menu already shows the choice
+  const c = toastCanvas.getContext("2d");
+  c.clearRect(0, 0, 512, 96);
+  c.fillStyle = "rgba(0,0,0,0.65)"; c.fillRect(0, 0, 512, 96);
+  let px = 40;                                       // shrink long names to fit
+  do { c.font = px + "px sans-serif"; } while (c.measureText(text).width > 490 && --px > 16);
+  c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(text, 256, 48);
+  toastTex.needsUpdate = true;
+  toast.visible = true; toastLeft = 2.0;
+}
+window.cycleTint = cycleTint; window.cycleCombo = cycleCombo;   // for checking
+
+// in VR, one menu for all the colors (Tom, 12-13), in place of a button for each: X on the left
+// controller opens it in front of you, and the right controller points and its trigger picks, as
+// the page's lists do. Each row steps with its arrows, or its name opens the whole list. On the
+// desktop, M opens it and a click picks
+const MW = 1024, MH = 768, PW = 0.64, PH = 0.48;          // canvas pixels; the panel in meters
+const menuCanvas = document.createElement("canvas");
+menuCanvas.width = MW; menuCanvas.height = MH;
+const menuTex = new THREE.CanvasTexture(menuCanvas);
+menuTex.colorSpace = THREE.SRGBColorSpace;
+const menu = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH),
+  new THREE.MeshBasicMaterial({ map: menuTex, transparent: true, depthTest: false, toneMapped: false }));
+menu.renderOrder = 1001; menu.visible = false;
+menu.raycast = () => {};                  // walking and pointing at the floor see through it
+scene.add(menu);
+const cursor = new THREE.Mesh(new THREE.CircleGeometry(0.007, 16),
+  new THREE.MeshBasicMaterial({ color: 0xffcc33, depthTest: false, toneMapped: false }));
+cursor.renderOrder = 1002; cursor.raycast = () => {}; cursor.visible = false;
+menu.add(cursor);
+let menuList = null;                      // the row whose whole list is showing, or null
+let menuHits = [];                        // [x0, y0, x1, y1, action] in canvas pixels
+const menuRows = () => (combos ? ["combo"] : []).concat(Object.keys(tints).filter((g) => !hiddenGroups().has(g)));
+const optLabels = (g) => g === "combo" ? combos.list.map((c) => c.label) : tints[g].options.map((o) => o.label);
+const optIndex = (g) => g === "combo" ? combos.i : tints[g].i;
+function menuPick(g, k) {
+  if (g === "combo") pickCombo(k);
+  else { setTint(g, k); if (!tints[g].variant) clearCombo(); }
+}
+function menuStep(g, d) {
+  const n = optLabels(g).length, i = optIndex(g);
+  menuPick(g, ((i < 0 ? (d > 0 ? -1 : 0) : i) + d + n) % n);
+}
+function drawMenu() {
+  const c = menuCanvas.getContext("2d");
+  menuHits = [];
+  c.clearRect(0, 0, MW, MH);
+  c.fillStyle = "rgba(24,24,24,0.9)"; c.fillRect(0, 0, MW, MH);
+  const text = (s, x, y, w, px, align, color) => {
+    do { c.font = px + "px sans-serif"; } while (c.measureText(s).width > w && --px > 12);
+    c.fillStyle = color || "#fff"; c.textAlign = align; c.textBaseline = "middle";
+    c.fillText(s, align === "center" ? x + w / 2 : x, y);
+  };
+  const button = (x0, y0, x1, y1, s, act, on, hex) => {
+    c.fillStyle = on ? "#2a6f9e" : "#3c3c3c"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    // the color's sample at the left end: one square, or a combination's three strips (12-13)
+    const hs = (Array.isArray(hex) ? hex : [hex]).filter(Boolean);
+    let tx = x0 + 8;
+    if (hs.length) {
+      const sz = y1 - y0 - 12, w = sz / hs.length;
+      hs.forEach((h, k) => { c.fillStyle = h; c.fillRect(x0 + 6 + k * w, y0 + 6, w, sz); });
+      c.strokeStyle = "#999"; c.lineWidth = 1; c.strokeRect(x0 + 6, y0 + 6, sz, sz);
+      tx = x0 + 14 + sz;
+    }
+    text(s, tx, (y0 + y1) / 2, x1 - tx - 8, 30, "center");
+    menuHits.push([x0, y0, x1, y1, act]);
+  };
+  const hexOf = (g, k) => k < 0 ? null : g === "combo" ? comboHex(combos.list[k]) : tints[g].options[k].hex;
+  const top = 84, bottom = MH - 104;
+  if (!menuList) {
+    text("Colors", 24, 44, 600, 40, "left");
+    const rows = menuRows(), h = Math.min(86, (bottom - top) / Math.max(1, rows.length));
+    rows.forEach((g, r) => {
+      const y0 = top + r * h, y1 = y0 + h - 10, i = optIndex(g);
+      text(g === "combo" ? "Combination" : NAMES[g] || g, 24, (y0 + y1) / 2, 210, 30, "left", "#ccc");
+      button(244, y0, 314, y1, "◀", () => menuStep(g, -1));
+      button(324, y0, 930, y1, i >= 0 ? optLabels(g)[i] : "(choose one)", () => { menuList = g; }, false, hexOf(g, i));
+      button(940, y0, 1004, y1, "▶", () => menuStep(g, 1));
+    });
+    button(20, MH - 84, 500, MH - 20, "Default colors", () => resetTints());
+    button(524, MH - 84, 1004, MH - 20, "Close", () => closeMenu());
+  } else {
+    const g = menuList, opts = optLabels(g), cur = optIndex(g), n = opts.length;
+    text(g === "combo" ? "Combination" : NAMES[g] || g, 24, 44, 900, 40, "left");
+    const cols = n > 30 ? 3 : n > 12 ? 2 : 1, per = Math.ceil(n / cols);
+    const h = Math.min(64, (bottom - top) / per), cw = (MW - 40) / cols;
+    opts.forEach((s, k) => {
+      const col = Math.floor(k / per), row = k % per;
+      const x0 = 20 + col * cw, y0 = top + row * h;
+      button(x0, y0, x0 + cw - 8, y0 + h - 6, s, () => { menuPick(g, k); menuList = null; }, k === cur, hexOf(g, k));
+    });
+    button(20, MH - 84, 1004, MH - 20, "Back", () => { menuList = null; });
+  }
+  menuTex.needsUpdate = true;
+}
+const headP = new THREE.Vector3(), headD = new THREE.Vector3();
+function openMenu() {
+  camera.getWorldPosition(headP);
+  camera.getWorldDirection(headD); headD.y = 0;
+  if (headD.lengthSq() < 1e-6) headD.set(0, 0, -1);
+  headD.normalize();
+  menu.position.copy(headP).addScaledVector(headD, 0.75);
+  menu.position.y = headP.y - 0.12;
+  menu.lookAt(headP.x, menu.position.y, headP.z);
+  menuList = null;
+  drawMenu();
+  menu.visible = true;
+}
+function closeMenu() { menu.visible = false; cursor.visible = false; }
+// where a ray meets the panel, in canvas pixels, or null
+const menuPlane = new THREE.Plane(), menuPt = new THREE.Vector3(), menuN = new THREE.Vector3();
+function menuAt(r) {
+  if (!menu.visible || !r) return null;
+  menu.updateMatrixWorld();
+  menuN.set(0, 0, 1).transformDirection(menu.matrixWorld);
+  menuPlane.setFromNormalAndCoplanarPoint(menuN, menu.position);
+  if (!r.ray.intersectPlane(menuPlane, menuPt)) return null;
+  const l = menu.worldToLocal(menuPt.clone());
+  if (Math.abs(l.x) > PW / 2 || Math.abs(l.y) > PH / 2) return null;
+  return { local: l, x: (l.x / PW + 0.5) * MW, y: (0.5 - l.y / PH) * MH };
+}
+function menuPress(x, y) {
+  const h = menuHits.find((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+  if (!h) return;
+  h[4]();
+  if (menu.visible) drawMenu();
+}
+window.openMenu = openMenu; window.menuPress = menuPress; window.closeMenu = closeMenu;   // for checking
+
+// desktop: drag to look, WASD to walk
+// on a phone (Tom, 12-12): one finger looks, about three times as fast as the mouse (a phone's
+// screen is small), and two fingers pinch to walk: spread to go forward, pinch to go back
+let drag = null;
+const touches = new Map();
+let pinch = null, mid2 = null;
+const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+const middle = () => { const [a, b] = [...touches.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+// double-click or double-tap a spot to stand there (Tom, 12-13)
+let tapAt = null, lastTap = null, twoFingers = false;
+addEventListener("dragstart", (e) => e.preventDefault());       // never the browser's own drag
+addEventListener("pointerdown", (e) => {
+  if (e.target instanceof HTMLCanvasElement) getSelection()?.removeAllRanges();
+  drag = [e.clientX, e.clientY];
+  tapAt = [e.clientX, e.clientY, performance.now()];
+  if (touches.size === 0) twoFingers = false;
+  if (e.pointerType === "touch") {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2) { pinch = spread(); mid2 = middle(); drag = null; twoFingers = true; }
+  }
+});
+const lift = (e) => {
+  if (e.type === "pointerup" && tapAt && !twoFingers && touches.size <= 1) {
+    const now = performance.now();
+    const still = Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) < 10 && now - tapAt[2] < 300;
+    if (still && menu.visible) {                 // a click on the color menu (desktop)
+      const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const p = menuAt(ray);
+      if (p) menuPress(p.x, p.y);
+      lastTap = null;
+    } else if (still) {
+      if (lastTap && now - lastTap[2] < 400 && Math.hypot(e.clientX - lastTap[0], e.clientY - lastTap[1]) < 30) {
+        lastTap = null;
+        const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(ndc, camera); ray.far = 30;
+        goTo(ray);
+      } else lastTap = [e.clientX, e.clientY, now];
+    } else lastTap = null;
+  }
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinch = null;
+  drag = touches.size === 1 ? [...touches.values()][0] : null;
+};
+addEventListener("pointerup", lift);
+addEventListener("pointercancel", lift);
+addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch" && touches.has(e.pointerId)) {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch !== null && touches.size === 2) {
+      // and two fingers dragged together walk the way they move: up forward, down back, left and
+      // right sideways (Tom, 12-12)
+      const s = spread(), m = middle();
+      glide = Math.max(-1, Math.min(1, glide + (s - pinch) * 0.006 - (m[1] - mid2[1]) * 0.006));   // about 4" for 15 px
+      slide = Math.max(-1, Math.min(1, slide + (m[0] - mid2[0]) * 0.006));
+      pinch = s; mid2 = m;
+      return;
+    }
+  }
+  if (!drag) return;
+  const k = e.pointerType === "touch" ? 0.00672 : 0.004;  // a phone: 1.68 times the mouse (Tom, 12-13: 30% slower than 12-12's 2.4x)
+  yaw += (e.clientX - drag[0]) * k; pitch += (e.clientY - drag[1]) * k;   // drag the scene, as in Street View
+  pitch = Math.max(-1.4, Math.min(1.4, pitch)); drag = [e.clientX, e.clientY]; aim();
+});
+let doorPivot = null, doorOpen = false;
+window.viewerState = () => ({ doorOpen, glide, slide, yaw, door: doorPivot && doorPivot.rotation.y, at: rig.position.toArray(), floor: onFloor(rig.position.x, rig.position.z) });   // for checking
+window.viewerScene = scene;   // for checking
+const keys = new Set();
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "o" && !e.repeat) doorOpen = !doorOpen;
+  if (k === "m" && !e.repeat) menu.visible ? closeMenu() : openMenu();
+  if (k.startsWith("arrow")) e.preventDefault();
+  keys.add(k);
+});
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+// the mouse wheel: forward and back, about 4" a notch (Tom, 12-12)
+let glide = 0, slide = 0;
+addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const unit = e.deltaMode === 1 ? 3 : 100;                          // lines or pixels
+  glide = Math.max(-1, Math.min(1, glide - (e.deltaY / unit) * 0.1));
+  // tilting the wheel left or right steps sideways, about 4" a click (Tom, 12-12)
+  slide = Math.max(-1, Math.min(1, slide + (e.deltaX / unit) * 0.1));
+}, { passive: false });
+
+// is a step clear? rays from where you stand, at knee and chest height, out to the step plus 10"
+const ray = new THREE.Raycaster(), eye = new THREE.Vector3();
+function clear(s) {
+  const len = s.length(), dir = s.clone().normalize();
+  camera.getWorldPosition(eye);   // the user camera: three keeps it on the headset, inside the rig
+  for (const h of [0.45, 1.0]) {
+    ray.set(new THREE.Vector3(eye.x, rig.position.y + h, eye.z), dir);
+    ray.far = len + 0.25;
+    if (ray.intersectObjects(scene.children, true).length) return false;
+  }
+  // and there must be floor under the step: past the open doors there's nothing (Tom, 12-12: on the
+  // Quest the stick took him out of the room)
+  return onFloor(eye.x + dir.x * (len + 0.15), eye.z + dir.z * (len + 0.15));
+}
+const down = new THREE.Vector3(0, -1, 0);
+// something under you: the floor, the tub, a counter. Past the open doors there is nothing
+function onFloor(x, z) {
+  ray.set(new THREE.Vector3(x, rig.position.y + 2.0, z), down);
+  ray.far = 2.1;
+  return ray.intersectObjects(scene.children, true).length > 0;
+}
+
+// stand where a ray meets the floor. A ray that hits a wall or a fixture first puts you on the
+// floor 16" short of it, back toward where you are (Tom, 12-13)
+const upV = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
+function floorTarget(r) {
+  // the shower glass and door don't stop the pointer, so you can pick a spot in the shower
+  const hit = r.intersectObjects(scene.children, true).find((h) =>
+    !(h.object.material && /glass/.test(h.object.material.name)) && !/shower.door|door.pull/.test(h.object.name));
+  if (!hit) return null;
+  if (hit.face) nrm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  const flat = hit.face && nrm.dot(upV) > 0.8 && hit.point.y < rig.position.y + 0.3;
+  const p = hit.point.clone();
+  if (!flat) {
+    const back = r.ray.direction.clone(); back.y = 0;
+    if (back.lengthSq() < 1e-6) return null;
+    p.addScaledVector(back.normalize(), -0.4);
+  }
+  return onFloor(p.x, p.z) ? p : null;
+}
+function goTo(r) {
+  const p = floorTarget(r);
+  if (!p) { showToast("Can't stand there"); return; }
+  camera.getWorldPosition(eye);
+  rig.position.x += p.x - eye.x; rig.position.z += p.z - eye.z;
+  glide = slide = 0; hasGood = false;
+}
+window.goTo = goTo;
+
+// walking for real in the headset can't be stopped, so if your head goes through a wall or off the
+// model, the view goes black until you step back (Tom, 12-12)
+const shade = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8),
+  new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, depthTest: false, transparent: true, opacity: 0 }));
+shade.renderOrder = 999;
+shade.raycast = () => {};                  // the rays above must never hit it
+camera.add(shade);
+const head = new THREE.Vector3(), good = new THREE.Vector3();
+let hasGood = false;
+function headOk() {
+  camera.getWorldPosition(head);
+  if (!onFloor(head.x, head.z)) return false;
+  // a wall between the last place the head was fine and where it is now
+  if (hasGood) {
+    const d = head.clone().sub(good), len = d.length();
+    if (len > 1e-4) {
+      ray.set(good, d.normalize()); ray.far = len + 0.1;
+      if (ray.intersectObjects(scene.children, true).length) return false;
+    }
+  }
+  return true;
+}
+
+// turn the rig about where the head is, so you turn in place
+let snapHeld = false, aHeld = false, bHeld = 0, trigHeld = false;
+const leftHeld = {};
+function snapTurn(angle) {
+  const p = new THREE.Vector3();
+  camera.getWorldPosition(p);
+  rig.position.sub(p).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).add(p);
+  rig.rotation.y += angle;
+}
+
+const clock = new THREE.Clock();
+const fwd = new THREE.Vector3(), side = new THREE.Vector3();
+// the right controller points: a ring shows where you'd stand, and the trigger takes you there
+const pointers = [0, 1].map((i) => {
+  const c = renderer.xr.getController(i);
+  c.addEventListener("connected", (e) => { c.userData.hand = e.data.handedness; });
+  c.addEventListener("disconnected", () => { c.userData.hand = null; });
+  rig.add(c);
+  return c;
+});
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x33aaff, depthTest: false, transparent: true, opacity: 0.85 }));
+ring.renderOrder = 998; ring.raycast = () => {}; ring.visible = false;
+scene.add(ring);
+const aimRay = new THREE.Raycaster(), rot = new THREE.Matrix4();
+function rightRay() {
+  const c = pointers.find((p) => p.userData.hand === "right");
+  if (!c) return null;
+  c.updateMatrixWorld();
+  rot.identity().extractRotation(c.matrixWorld);
+  aimRay.ray.origin.setFromMatrixPosition(c.matrixWorld);
+  aimRay.ray.direction.set(0, 0, -1).applyMatrix4(rot);
+  aimRay.far = 30;
+  return aimRay;
+}
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1), speed = 1.0;   // meters a second
+  let mx = 0, mz = 0;
+  if (keys.has("w") || keys.has("arrowup")) mz -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) mz += 1;
+  if (keys.has("a")) mx -= 1; if (keys.has("d")) mx += 1;
+  // left and right arrows turn, about 90 degrees a second
+  const turnKeys = (keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0);
+  if (turnKeys) { yaw += turnKeys * 1.6 * dt; aim(); }
+  // headset: the left thumbstick walks toward where you look; the right one turns 30 degrees a
+  // flick (smooth turning makes people queasy); A swings the shower door
+  const session = renderer.xr.getSession();
+  if (session) for (const src of session.inputSources) {
+    const gp = src.gamepad;
+    if (!gp || gp.axes.length < 4) continue;
+    if (src.handedness === "left") {
+      mx += gp.axes[2]; mz += gp.axes[3];
+      // X opens and closes the color menu; the left hand's other buttons do nothing, so a stray
+      // press changes nothing (Tom, 12-13: one button per color was easy to hit by accident and
+      // impossible to remember)
+      const x = gp.buttons[4] && gp.buttons[4].pressed;
+      if (x && !leftHeld[4]) menu.visible ? closeMenu() : openMenu();
+      leftHeld[4] = x;
+    }
+    if (src.handedness === "right") {
+      const tx = gp.axes[2];
+      if (Math.abs(tx) > 0.7 && !snapHeld) { snapTurn(tx > 0 ? -Math.PI / 6 : Math.PI / 6); snapHeld = true; }
+      if (Math.abs(tx) < 0.3) snapHeld = false;
+      const a = gp.buttons[4] && gp.buttons[4].pressed;
+      if (a && !aHeld) doorOpen = !doorOpen;
+      aHeld = a;
+      // the trigger takes you to where the controller points (Tom, 12-13), or, with the color menu
+      // open, picks what it points at (and never moves you). Default colors are in the menu; the
+      // grip does nothing
+      const tr = gp.buttons[0] && gp.buttons[0].pressed;
+      if (tr && !trigHeld) {
+        const r = rightRay();
+        if (menu.visible) { const p = menuAt(r); if (p) menuPress(p.x, p.y); }
+        else if (r) goTo(r);
+      }
+      trigHeld = tr;
+      // B, held for a second, leaves VR back to the page (Tom, 12-12: how do I exit VR?)
+      const b = gp.buttons[5] && gp.buttons[5].pressed;
+      bHeld = b ? bHeld + dt : 0;
+      if (bHeld > 1.0) { bHeld = 0; session.end(); }
+    }
+  }
+  if (doorPivot) {
+    const want = doorOpen ? Math.PI / 2 : 0;          // swings out into the room
+    doorPivot.rotation.y += (want - doorPivot.rotation.y) * Math.min(1, dt * 4);
+  }
+  // the mouse wheel glides forward and back, eased over a few frames
+  const g = glide * Math.min(1, dt * 10), h = slide * Math.min(1, dt * 10);
+  glide -= g; slide -= h;
+  if (Math.abs(mx) > 0.15 || Math.abs(mz) > 0.15 || Math.abs(g) > 1e-5 || Math.abs(h) > 1e-5) {
+    const cam = camera;
+    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    side.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const step = new THREE.Vector3().addScaledVector(fwd, -mz * speed * dt + g).addScaledVector(side, mx * speed * dt + h);
+    // walls and fixtures stop you: try the step, then each of its parts, so you slide along a wall
+    // (only stick, key and wheel moves; walking for real in the headset isn't stopped)
+    let moved = false;
+    for (const s of [step, new THREE.Vector3(step.x, 0, 0), new THREE.Vector3(0, 0, step.z)]) {
+      if (s.lengthSq() > 1e-10 && clear(s)) { rig.position.add(s); moved = true; break; }
+    }
+    if (!moved) glide = slide = 0;                      // a wall ends a glide
+  }
+  if (renderer.xr.isPresenting) {
+    const ok = headOk();
+    if (ok) { good.copy(head); hasGood = true; }
+    const target = ok ? 0 : 1;
+    shade.material.opacity += (target - shade.material.opacity) * Math.min(1, dt * 8);
+  }
+  ring.visible = false;
+  cursor.visible = false;
+  if (renderer.xr.isPresenting && menu.visible) {        // a dot where the controller points on the menu
+    const p = menuAt(rightRay());
+    if (p) { cursor.position.set(p.local.x, p.local.y, 0.002); cursor.visible = true; }
+  } else if (renderer.xr.isPresenting) {
+    const r = rightRay(), p = r && floorTarget(r);
+    if (p) { ring.position.set(p.x, p.y + 0.01, p.z); ring.visible = true; }
+  }
+  if (toast.visible && (toastLeft -= dt) <= 0) toast.visible = false;
+  renderer.render(scene, camera);
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
