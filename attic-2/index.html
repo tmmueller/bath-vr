@@ -275,7 +275,9 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
     doorPivot.attach(sd);
     const pull = g.scene.getObjectByName("door_pull");
     if (pull) {
-      pull.material = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0 });
+      // brass in the primary; a chrome pull (the attic's) stays chrome (Tom, 12-17: "the wrong color")
+      // (chrome parts got chromeMat() above, which has no name)
+      if (pull.material !== chromeMat()) pull.material = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.35, metalness: 0 });
       doorPivot.attach(pull);
     }
     // and you can walk through it, open or shut (Tom, 12-12)
