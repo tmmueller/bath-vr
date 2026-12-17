@@ -313,7 +313,7 @@ new GLTFLoader().load(MODEL + VQ, (g) => {
 // image of each surface in every color (tints/, listed in tints/tints.json), lit by a room baked
 // with those surfaces gray, so a color never tints its neighbors; a switch swaps the image
 const tints = {};                          // group -> {meshes, options, i, cache}
-const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls", plates: "Switch plates", paddles: "Switch paddles" };
+const NAMES = { tile: "Tile", tub: "Tub", walls: "Walls", floor: "Floor", plates: "Switch plates", paddles: "Switch paddles" };
 const texLoader = new THREE.TextureLoader();
 async function setupTints(root) {
   const base = MODEL.includes("/") ? MODEL.slice(0, MODEL.lastIndexOf("/") + 1) : "";
@@ -409,9 +409,12 @@ function family(hex) {
 function clean(s) {
   return s.replace(/\s*\([^)]*\)/g, "").replace(/, the office\?$/, "").trim();
 }
-// a combination's three colors: tile, tub, walls
+// a combination's colors: tile, tub, walls, then any other group it names (the attic's floor, 12-17)
+function comboGroups(c) {
+  return ["tile", "tub", "walls"].concat(Object.keys(c).filter((g) => g !== "label" && !["tile", "tub", "walls"].includes(g)));
+}
 function comboHex(c) {
-  return ["tile", "tub", "walls"].map((g) => tints[g] && (tints[g].options.find((o) => o.key === c[g]) || {}).hex);
+  return comboGroups(c).filter((g) => c[g]).map((g) => tints[g] && (tints[g].options.find((o) => o.key === c[g]) || {}).hex);
 }
 // a color sample: one color, or a combination's three side by side (Tom, 12-13). Models baked before
 // 12-13 carry no colors, and show none
@@ -485,7 +488,7 @@ function clearCombo() {
 function pickCombo(i) {
   combos.i = i;
   const c = combos.list[i];
-  for (const g of ["tile", "tub", "walls"]) {
+  for (const g of comboGroups(c)) {
     const t = tints[g];
     if (!t || !c[g]) continue;
     const k = t.options.findIndex((o) => o.key === c[g]);

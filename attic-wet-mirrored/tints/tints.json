@@ -1,4 +1,112 @@
 {
+ "tile": {
+  "mesh": "tint tile",
+  "options": [
+   {
+    "key": "rose",
+    "label": "La Riviera Rose",
+    "file": "tile-rose.jpg",
+    "hex": "#f3e1db"
+   },
+   {
+    "key": "lavanda",
+    "label": "La Riviera Lavanda Blue",
+    "file": "tile-lavanda.jpg",
+    "hex": "#dddde1"
+   },
+   {
+    "key": "gris-nuage",
+    "label": "La Riviera Gris Nuage",
+    "file": "tile-gris-nuage.jpg",
+    "hex": "#e6e4e0"
+   },
+   {
+    "key": "vert",
+    "label": "La Riviera Vert",
+    "file": "tile-vert.jpg",
+    "hex": "#dedcd2"
+   },
+   {
+    "key": "wheat",
+    "label": "La Riviera Wheat",
+    "file": "tile-wheat.jpg",
+    "hex": "#eae0d1"
+   },
+   {
+    "key": "juneberry",
+    "label": "La Riviera Juneberry",
+    "file": "tile-juneberry.jpg",
+    "hex": "#7e595a"
+   },
+   {
+    "key": "blue-reef",
+    "label": "La Riviera Blue Reef",
+    "file": "tile-blue-reef.jpg",
+    "hex": "#515762"
+   }
+  ],
+  "current": "rose",
+  "extra": [
+   {
+    "mesh": "tint tile sill flush",
+    "suffix": "sill-flush"
+   }
+  ]
+ },
+ "floor": {
+  "mesh": "tint floor",
+  "options": [
+   {
+    "key": "plum",
+    "label": "Eden Summer Plum hex",
+    "file": "floor-plum.jpg",
+    "hex": "#3e151d"
+   },
+   {
+    "key": "royal-blue",
+    "label": "Eden Royal Blue hex",
+    "file": "floor-royal-blue.jpg",
+    "hex": "#0f1025"
+   },
+   {
+    "key": "modern-gray",
+    "label": "Eden Modern Gray hex",
+    "file": "floor-modern-gray.jpg",
+    "hex": "#b5c1c3"
+   },
+   {
+    "key": "cloudy-sky",
+    "label": "Eden Cloudy Sky hex",
+    "file": "floor-cloudy-sky.jpg",
+    "hex": "#d4def2"
+   },
+   {
+    "key": "antiguan-sky",
+    "label": "Eden Antiguan Sky hex",
+    "file": "floor-antiguan-sky.jpg",
+    "hex": "#c4cbc8"
+   },
+   {
+    "key": "latte",
+    "label": "Eden Latte hex",
+    "file": "floor-latte.jpg",
+    "hex": "#cac5b4"
+   }
+  ],
+  "current": "plum"
+ },
+ "walls": {
+  "mesh": "tint walls",
+  "options": [
+   {
+    "key": "violet-hush",
+    "label": "Violet Hush (PPG1175-1)",
+    "file": "walls-violet-hush.jpg",
+    "hex": "#e5e2e7"
+   }
+  ],
+  "current": "violet-hush"
+ },
  "variants": {
   "sill": {
    "label": "Window sill",
@@ -7,7 +115,7 @@
      "key": "flush",
      "label": "Tiled to the window, no sill",
      "show": [
-      "sill flush"
+      "tint tile sill flush"
      ]
     },
     {
@@ -21,5 +129,41 @@
    "current": "flush"
   }
  },
- "combos": []
+ "combos": [
+  {
+   "label": "Lavanda Blue tile, Summer Plum floor",
+   "tile": "lavanda",
+   "floor": "plum"
+  },
+  {
+   "label": "Lavanda Blue tile, Royal Blue floor",
+   "tile": "lavanda",
+   "floor": "royal-blue"
+  },
+  {
+   "label": "Gris Nuage tile, Royal Blue floor",
+   "tile": "gris-nuage",
+   "floor": "royal-blue"
+  },
+  {
+   "label": "Gris Nuage tile, Summer Plum floor",
+   "tile": "gris-nuage",
+   "floor": "plum"
+  },
+  {
+   "label": "Rose tile, Summer Plum floor",
+   "tile": "rose",
+   "floor": "plum"
+  },
+  {
+   "label": "Gris Nuage tile, Modern Gray floor",
+   "tile": "gris-nuage",
+   "floor": "modern-gray"
+  },
+  {
+   "label": "Gris Nuage tile, Cloudy Sky floor",
+   "tile": "gris-nuage",
+   "floor": "cloudy-sky"
+  }
+ ]
 }
