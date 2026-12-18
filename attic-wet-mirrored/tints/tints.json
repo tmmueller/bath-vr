@@ -31,18 +31,6 @@
     "label": "La Riviera Wheat",
     "file": "tile-wheat.jpg",
     "hex": "#eae0d1"
-   },
-   {
-    "key": "juneberry",
-    "label": "La Riviera Juneberry",
-    "file": "tile-juneberry.jpg",
-    "hex": "#7e595a"
-   },
-   {
-    "key": "blue-reef",
-    "label": "La Riviera Blue Reef",
-    "file": "tile-blue-reef.jpg",
-    "hex": "#515762"
    }
   ],
   "current": "rose",
